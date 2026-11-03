@@ -1,0 +1,48 @@
+# agent-kit 1.7: template feature-issue
+name: Feature or change
+description: Something new or different. The fields match the team's brief, so this issue becomes the brief.
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What's broken or missing today, for whom, and how you noticed. Describe the situation, not the solution.
+      placeholder: "Support staff can't see which orders changed today, so they ask each other in chat."
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Who is it for?
+      description: Which kind of user (customer, admin, support, visitor…).
+    validations:
+      required: true
+  - type: textarea
+    id: journey
+    attributes:
+      label: How should it work?
+      description: Step by step, what the person sees and does. Rough is fine.
+      placeholder: |
+        1. Opens the dashboard
+        2. Sees an "Updated today" badge on orders changed since midnight
+        3. Opens an order to see what changed
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How we'll know it's finished. One line per check.
+      placeholder: |
+        - Orders updated today show a badge
+        - The badge disappears the next day
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Not part of this
+      description: Anything that might look related but should not be done now.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, links, examples

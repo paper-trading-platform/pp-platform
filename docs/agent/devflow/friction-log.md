@@ -1,0 +1,54 @@
+# Friction log
+
+One entry per problem. Newest first. Write it at handoff, while the evidence is fresh. Statuses: `open` → `triaged: rejected | kept | experiment` → `done` (with where the fix landed).
+
+Format:
+```
+### <YYYY-MM-DD> <short title>
+- Symptom: what happened, in one or two lines
+- Evidence: command output, file, WP, run record
+- Proposed fix: the smallest change that would have prevented it
+- Candidate source: agent-kit as is | ECC <piece> | new
+- Scope: project-only | general (agent-kit candidate)
+- Status: open
+```
+
+### 2026-11-03 GNU make is missing on Windows, but the roadmap assumes `make up` and `make test`
+- Symptom: `make` is not installed on the owner's Windows machine.
+- Evidence: `which make` found nothing during setup.
+- Proposed fix: install make on every machine and note it in context.md; or decide on a cross-platform runner in E0.1.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
+### 2026-11-03 Shell heredocs broke while writing docs from an agent session
+- Symptom: a quoted bash heredoc holding several markdown files failed with "unexpected EOF" in the agent's Git Bash.
+- Evidence: the setup session; agent-kit's own architecture.md already lists this gotcha.
+- Proposed fix: agent-kit's project-docs rules could tell agents to write files with the editor tool, never heredocs, on Windows.
+- Candidate source: agent-kit as is (the gotcha exists, but only in the kit's own docs)
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-03 agent-kit has no support for comparing agents or evaluating runs
+- Symptom: the roadmap's comparison protocol (base tag, hidden checks, one variable, the run record) has no kit skill or template behind it.
+- Evidence: agent-kit 1.7 skill list; ECC's agent-eval and eval-harness cover this.
+- Proposed fix: a kit skill and template for WP comparison runs (task file, worktree per run, record fields, pass@k), seeded from [agent-comparison.md](agent-comparison.md).
+- Candidate source: ECC agent-eval, eval-harness
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-03 agent-kit keys changes by date; our WPs are keyed by ID
+- Symptom: kit skills write specs to `docs/agent/changes/<date>-<slug>/`, while WPs need `docs/wp/<ID>.md`.
+- Evidence: [ADR-001](../decisions/ADR-001-monorepo-and-docs-layout.md); CLAUDE.md has to redirect the skills.
+- Proposed fix: a kit option (in AGENTS.md "Where things are") for a WP-spec folder keyed by ID, which feature-spec, plan and autopilot respect.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-03 Codex CLI teammates get no kit skills
+- Symptom: `kit.mjs install --tools` supports claude and antigravity only; Codex CLI reads `AGENTS.md`, but gets no skill folders.
+- Evidence: agent-kit README and kit.mjs options. Where Codex CLI loads repo skills from is **unverified**.
+- Proposed fix: verify Codex's skill location, then add a `codex` target to kit.mjs and the installers (ECC ships a `.codex/` adapter that could be a reference).
+- Candidate source: ECC .codex adapter (reference only)
+- Scope: general (agent-kit candidate)
+- Status: open

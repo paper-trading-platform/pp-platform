@@ -1,0 +1,44 @@
+# agent-kit 1.7: template bug-issue
+name: Bug
+description: Something works wrongly.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: Steps, the page or screen, the record or amount involved.
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options:
+        - People are blocked or numbers/data are wrong
+        - Something is degraded but there is a workaround
+        - Minor or cosmetic
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: Since when / how often?
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, links

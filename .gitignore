@@ -1,0 +1,30 @@
+# Local tool checkouts (separate repos, not part of this project)
+/agent-kit/
+/ECC/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vs/
+*.swp
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Build output
+bin/
+obj/
+node_modules/
+dist/
+.angular/
+__pycache__/
+.venv/
+*.pyc
+coverage/
+
+# Agent comparison runs (worktrees live outside the repo; results are committed)
+/.worktrees/

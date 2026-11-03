@@ -1,0 +1,48 @@
+# deploy/: dev stack, local Kubernetes, cloud
+
+How the system runs: the docker-compose dev stack (E0.4), the local kind cluster (E14a), and the optional GCP deployment (E14b). The root [AGENTS.md](../AGENTS.md) and the [constitution](../docs/CONSTITUTION.md) apply.
+
+## Goal
+One command brings up everything on any team member's machine: `make up` for compose, `make k8s-up` for kind. Health checks prove it is really up.
+
+## Strategy
+- **Compose first, kind later.** Layers 0 to 4 run on compose. Layer 5 moves the same images to kind with Kustomize. GCP is Extended scope only.
+- **Health checks are the acceptance test.** "It starts" is not done. Every dependency has a health check, and `make up` waits until all are green.
+- **Infrastructure only.** Services own their Dockerfiles (each in its own folder, E14a.1 to E14a.3). This folder references the images and wires them together.
+- **Local and free.** No paid services before E14b, and E14b comes with a budget alert and a single-command teardown.
+
+## Planned layout
+```
+deploy/
+  compose/      docker-compose.yml: Kafka (one broker), Postgres x2, TimescaleDB, Redis, MinIO; topic init; profiles (E0.4, E13.2 metrics profile)
+  k8s/          kind cluster script, Kustomize base and local overlay, dependency manifests, migration and topic jobs (E14a.4 to E14a.6)
+  terraform/    GCP network, registry, GKE Autopilot, data services; gcp overlay (E14b, Extended)
+  Makefile
+```
+
+## Work packages
+| WP | Title | Needs |
+|---|---|---|
+| E0.4 ★ | Compose stack | E0.1, E0.3 |
+| E0.8 ★ | End-to-end smoke script (location to settle in its spec: here or a tools folder) | E0.4, E0.5 |
+| E13.2 | Prometheus and Grafana compose profile (Extended) | E2.6, E3.2, E5.3 |
+| E14a.4 | kind cluster and base manifests | E14a.1 to E14a.3 |
+| E14a.5 | Dependencies in the cluster | E14a.4 |
+| E14a.6 ★ | Local overlay and smoke test | E14a.5, E0.8 |
+| E14b.1 to E14b.4 | GCP project, data services, overlay, budget and teardown (Extended) | E14a |
+
+Details: [build roadmap](../docs/roadmap/build-roadmap.md) (E0, E14a, E14b).
+
+## Folder rules
+- Image tags are pinned (no `latest`). Ports, volumes and topic names come from `contracts/` where they are defined there.
+- Secrets come from untracked `.env` files and are never written into manifests. `.env.example` lists the names.
+- Ask the owner before starting the stack or the cluster from an agent session. It is long-running and heavy.
+- Pick Kafka, TimescaleDB and MinIO images under licenses the project accepts, and record the image and its license in the WP Result.
+
+## Gate
+`make test`: `docker compose config` validates. From E0.4 on, it also checks that `make up` reaches all-healthy and that the topics exist. A stub today.
+
+## Pitfalls
+- Health checks that only test "the port is open" pass while Kafka is still electing a controller.
+- Two Postgres instances on the same host port. TimescaleDB is a separate instance from the service Postgres instances.
+- Windows line endings in shell scripts break containers. `.gitattributes` forces LF.

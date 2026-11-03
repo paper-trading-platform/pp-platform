@@ -1,0 +1,41 @@
+# Roadmap
+<!-- agent-kit 1.7: template ROADMAP -->
+
+The short version, for the owner and for agents. Each line links to where the detail lives. The full epic and WP tables are in the [build roadmap](../roadmap/build-roadmap.md); the principles are in the [constitution](../CONSTITUTION.md).
+
+## In short
+- **Goal:** Layer 3 (market orders end to end) is the must-ship line, in under two months, with the graded docs (E15) alongside. Layers 4 and 5 are the target if time allows. Extended epics come only after Layer 5.
+- **Unit of work:** a WP = one folder, one PR, checks as commands. Spec file: `docs/wp/<ID>.md` ([template](../wp/_template.md)).
+- **Second goal:** compare agents (Claude Code, Cursor, Codex CLI) on the ★ WPs ([protocol](devflow/agent-comparison.md)), and turn what we learn into agent-kit improvements ([friction log](devflow/friction-log.md), [ECC backlog](devflow/ecc-backlog.md)).
+- **Cut order:** E7 (fall back to E7.F), then E14a, then Extended. Never cut E15, the money path (E6.3 to E6.5, E6.12) or a runnable `main`.
+
+## Layers
+| Layer | You can run | Epics, with folder links | Status |
+|---|---|---|---|
+| 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | skeleton in place; E0.1 partly done |
+| 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../tools/dataset-prep/AGENTS.md), E2 [ingestion](../../services/ingestion/AGENTS.md), E3 [tick-writer](../../services/tick-writer/AGENTS.md), E4 [market-data-api](../../services/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
+| 2 Live and personal | register, log in, live watchlist | E1 [auth](../../services/auth/AGENTS.md), E12 [gateway](../../services/gateway/AGENTS.md), E5 [stream-gateway](../../services/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
+| **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../services/ledger/AGENTS.md), E11.7, E11.9 | not started |
+| 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 [order-engine](../../services/order-engine/AGENTS.md), E11.8 | not started |
+| 5 Local Kubernetes | whole app on kind | E14a [deploy](../../deploy/AGENTS.md) | not started |
+| Alongside from 3 | the graded deliverables | E15 (`docs/`) | not started |
+| Extended | only after Layer 5 | E9 [ml](../../services/ml/AGENTS.md), E13, E16, E10 [leaderboard](../../services/leaderboard/AGENTS.md), E11b, E14b | not planned |
+
+**Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
+
+## Now
+- [ ] Toolchain on every machine: .NET 10, Go, Node LTS, make ([context.md](context.md)). This blocks every build WP.
+- [ ] Spec the starter WPs into `docs/wp/`: E6.3, E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
+
+## Next
+- [ ] Baseline runs: each starter WP once with the baseline agent; fix the spec ambiguities it exposes, then compare.
+- [ ] Layer 0: E0.1 remainder, E0.7, then E0.2, E0.3 and E0.5 in parallel, then E0.4, E0.6 and E0.8.
+- [ ] Independent from day one: E6.3 money primitives, E7.1 order book.
+- [ ] Requirements document into `docs/requirements/` (owner).
+
+## Later
+- Layers 1 to 5 in order, as above.
+- First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
+
+## Done
+- [x] Initial setup: constitution, agent docs, ADR-001 to ADR-007, per-folder AGENTS.md and stub Makefiles, agent-kit installed from `marco/main`: 2026-11-03
