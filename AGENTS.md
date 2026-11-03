@@ -7,7 +7,7 @@ Read [docs/CONSTITUTION.md](docs/CONSTITUTION.md) first: goals, principles, how 
 ## Non-negotiable rules
 - One work package (WP), one folder. Edit only the folder named in the WP spec (`docs/wp/<ID>.md`); everything else is read-only. A contract change is its own WP.
 - Money is never a float: integers in fixed scales or `NUMERIC`, in every language. Enforced by review and E6.3 property tests.
-- Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's storage, except the read models tick-writer publishes in `contracts/` ([ADR-008](docs/agent/decisions/ADR-008-published-read-models.md), proposed).
+- Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's storage, except the read models tick-writer publishes in `contracts/` ([ADR-008](docs/agent/decisions/ADR-008-published-read-models.md)).
 - Every consumer tolerates redelivery (idempotent keys, `ON CONFLICT DO NOTHING`, conditional updates), and a test proves it.
 - .NET services use vertical slices, Minimal APIs and one folder per feature. No MediatR, no repository layer, no AutoMapper ([ADR-002](docs/agent/decisions/ADR-002-dotnet-vertical-slices.md)).
 - Secrets come from the environment only: never committed, never logged. `.env` is gitignored; `.env.example` lists the names.

@@ -1,7 +1,7 @@
 # ADR-008: tick-writer publishes read-only read models; other services may read only those
 <!-- agent-kit 1.7: template adr -->
 
-Status: Proposed · Date: 2026-11-04
+Status: Accepted · Date: 2026-11-04
 
 ## Context
 The roadmap has market-data-api read bars from tick-writer's TimescaleDB aggregates (E4.4 needs E3.1). It also has the ledger and market-data-api read latest prices from tick-writer's Redis (E6.5, E8.2, E4.3 need E3.4). At the same time, the docs said "no service reads another service's database". The setup review found this contradiction. Moving every read behind an HTTP API would add a service hop to every chart and every order.

@@ -7,7 +7,7 @@ Fast, correct reads: p95 under 100 ms for search on the seeded data, honest bars
 
 ## Strategy
 - **Vertical slices:** Features/Instruments/Search, Features/Instruments/GetDetail, Features/Prices/GetLatest, Features/Bars/GetBars, Features/Watchlists/{Create,Get,Update,Delete}. Later Features/Insights/GetForecast (E9.5).
-- **Reads from what others own, through contracts only.** The bar views and the latest-price keys are read models that tick-writer publishes ([ADR-008](../../docs/agent/decisions/ADR-008-published-read-models.md), proposed). This service reads them read-only, never the raw ticks table, and owns only instruments (seeded from E2a.7) and watchlists.
+- **Reads from what others own, through contracts only.** The bar views and the latest-price keys are read models that tick-writer publishes ([ADR-008](../../docs/agent/decisions/ADR-008-published-read-models.md)). This service reads them read-only, never the raw ticks table, and owns only instruments (seeded from E2a.7) and watchlists.
 - **Cursor pagination everywhere,** in the shape from `contracts/`. Bars use the bar start as the cursor, with a limit of up to 1000.
 - **Per-symbol results (E4.3):** an unknown symbol is reported in the response, not raised as an error for the whole call.
 - **Graceful degradation (E9.5, Extended):** a 300 ms timeout and a circuit breaker on ML, returning `available=false`.

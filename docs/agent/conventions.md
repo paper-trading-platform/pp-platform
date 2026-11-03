@@ -9,7 +9,7 @@ Rules that hold in every folder. Stack-specific rules: [.NET](conventions/dotnet
 | A WP edits only its domain folder | parallel agents never collide; comparison runs stay clean | WP checklist: diff outside the folder must be empty |
 | Folders share only `contracts/`, never code ([ADR-003](decisions/ADR-003-no-shared-code.md)) | services evolve and get tested independently; agent context stays small | review; each build only references its own folder |
 | A contract change is its own WP, merged before its consumers change | consumers build against a frozen contract | review; contract lint in CI (E0.6) |
-| No service reads another service's storage, except the read models published in `contracts/` ([ADR-008](decisions/ADR-008-published-read-models.md), proposed) | database per service; schemas can change safely | review; read-only DB role for read-model consumers |
+| No service reads another service's storage, except the read models published in `contracts/` ([ADR-008](decisions/ADR-008-published-read-models.md)) | database per service; schemas can change safely | review; read-only DB role for read-model consumers |
 | Every consumer is idempotent, and a redelivery test proves it | delivery is at-least-once everywhere | WP acceptance checks |
 | Internal endpoints are never routed through the gateway | the order engine's fill endpoint must not be reachable by users | gateway route table review (E12.1) |
 

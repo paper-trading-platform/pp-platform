@@ -23,7 +23,7 @@ Format:
 
 ### 2026-11-04 The first setup docs contradicted the roadmap on read models
 - Symptom: the docs said "no service reads another service's database", but E4.4 and E6.5 read tick-writer's aggregates and Redis keys.
-- Evidence: found by a code-architect-style review of the docs; resolved as [ADR-008](../decisions/ADR-008-published-read-models.md) (proposed).
+- Evidence: found by a code-architect-style review of the docs; resolved as [ADR-008](../decisions/ADR-008-published-read-models.md) (accepted 2026-11-04).
 - Proposed fix: agent-kit's `/new-project` and `/plan` could run a consistency pass (an ECC code-architect-style blueprint) over the dependency table before writing absolute rules.
 - Candidate source: ECC agents/code-architect
 - Scope: general (agent-kit candidate)

@@ -31,7 +31,7 @@ Each principle is concrete enough to point at a violation.
 
 These are decided. Re-arguing them needs a new ADR, not a code change.
 
-- **Services own their data.** Each service has its own database or schema. No service reads another's storage, except the read models tick-writer publishes in `contracts/` (bar views and latest-price keys, [ADR-008](agent/decisions/ADR-008-published-read-models.md), proposed). Everything else moves over Kafka events or HTTP contracts.
+- **Services own their data.** Each service has its own database or schema. No service reads another's storage, except the read models tick-writer publishes in `contracts/` (bar views and latest-price keys, [ADR-008](agent/decisions/ADR-008-published-read-models.md)). Everything else moves over Kafka events or HTTP contracts.
 - **Events over Kafka** for ticks, order events and anomalies. Keys and partitions are defined in `contracts/`. A transactional outbox carries events out of the ledger.
 - **SSE for streaming** to the browser, behind a one-time ticket.
 - **Idempotency everywhere money moves:** an `Idempotency-Key` on order creation, unique fills, and conditional state transitions.
@@ -108,4 +108,5 @@ Agents and people watch how the work goes as well as what gets built. Improving 
 Only the owner amends this document. An amendment edits the text and adds one line below with the date and the reason. A change that reverses a decision also gets an ADR.
 
 - 2026-11-03: adopted.
-- 2026-11-04: added ECC's loop, build modes (ADR-009), ponytail as an optional tool, continuous-learning-v2 as the planned automation of §7, kit copies for Codex, and the read-model exception (ADR-008, proposed).
+- 2026-11-04: ADR-008 accepted by the owner.
+- 2026-11-04: added ECC's loop, build modes (ADR-009), ponytail as an optional tool, continuous-learning-v2 as the planned automation of §7, kit copies for Codex, and the read-model exception (ADR-008).
