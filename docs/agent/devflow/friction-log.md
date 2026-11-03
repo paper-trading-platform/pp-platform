@@ -13,6 +13,22 @@ Format:
 - Status: open
 ```
 
+### 2026-11-04 Cursor lists every kit skill twice
+- Symptom: with `--tools claude,codex`, Cursor loads the same skills from both `.claude/skills/` and `.agents/skills/`.
+- Evidence: Cursor's skills docs list both folders; the repo has both since 2026-11-04. Not yet seen in a real Cursor session (**unverified**).
+- Proposed fix: check in Cursor whether the duplicates cause confusion. If they do, let `kit.mjs` install Codex and Cursor from `.agents/skills/` only and drop Cursor's reliance on `.claude/skills/`, or ask Cursor to prefer one folder.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-04 The first setup docs contradicted the roadmap on read models
+- Symptom: the docs said "no service reads another service's database", but E4.4 and E6.5 read tick-writer's aggregates and Redis keys.
+- Evidence: found by a code-architect-style review of the docs; resolved as [ADR-008](../decisions/ADR-008-published-read-models.md) (proposed).
+- Proposed fix: agent-kit's `/new-project` and `/plan` could run a consistency pass (an ECC code-architect-style blueprint) over the dependency table before writing absolute rules.
+- Candidate source: ECC agents/code-architect
+- Scope: general (agent-kit candidate)
+- Status: open
+
 ### 2026-11-03 GNU make is missing on Windows, but the roadmap assumes `make up` and `make test`
 - Symptom: `make` is not installed on the owner's Windows machine.
 - Evidence: `which make` found nothing during setup.
@@ -51,4 +67,4 @@ Format:
 - Proposed fix: verify Codex's skill location, then add a `codex` target to kit.mjs and the installers (ECC ships a `.codex/` adapter that could be a reference).
 - Candidate source: ECC .codex adapter (reference only)
 - Scope: general (agent-kit candidate)
-- Status: open
+- Status: done: agent-kit `marco/main` 0e27ae5 adds `kit.mjs install --tools codex` (`.agents/skills/`); installed here on 2026-11-04. Codex reading repo skills from `.agents/skills` is per OpenAI's skills docs, not yet tried in a Codex session

@@ -20,6 +20,7 @@ These docs exist so that any agent, in any tool, on any day, can pick up a proje
   CLAUDE.md                     "@AGENTS.md" plus anything Claude-specific
   .agent-kit.json               (optional) which kit skills are copied into this repo, their version and file hashes
   .claude/skills/<skill>/       (optional) the kit's skills, copied in for the whole team; Cursor reads this folder too
+  .agents/skills/<skill>/       (optional) the same copy for Codex CLI (Cursor reads it too)
   .agent/skills/<skill>/        (optional) the same copy for Antigravity
   docs/agent/
     product.md                  what and for whom: pitch, problem, what it does, how it fits, personas, success, non-goals
@@ -189,12 +190,12 @@ The templates carry the marker, so a doc created from one gets it for free; keep
 By default the skills live in each person's tools (linked by `install.ps1` / `install.sh`). For a team, copy them into the repo so everyone, and every agent, uses the same version:
 
 ```bash
-node <kit>/project-docs/scripts/kit.mjs install <repo> [--set core|all|a,b] [--tools claude,antigravity]
+node <kit>/project-docs/scripts/kit.mjs install <repo> [--set core|all|a,b] [--tools claude,codex,antigravity]
 node <kit>/project-docs/scripts/kit.mjs status <repo>
 node <kit>/project-docs/scripts/kit.mjs uninstall <repo>
 ```
 
-`install` copies the skills into `.claude/skills/` (Claude Code, and Cursor, which reads that folder) and, with `--tools antigravity`, into `.agent/skills/`; it writes `.agent-kit.json` with the version and a hash of every file. The core set is the daily work: project-docs, feature-brief, feature-spec, feature-report, bugfix, pr, explain, docs-check, resume, handoff, next. Running `install` again with a newer kit replaces only files nobody edited and lists the edited ones. The copies are the kit's: change them in the kit and reinstall, not in the repo. Commit the copies and the manifest in one PR. `uninstall` removes the copies and never the project's docs.
+`install` copies the skills into `.claude/skills/` (Claude Code, and Cursor, which reads that folder), with `--tools codex` into `.agents/skills/` (Codex CLI; Cursor reads it too, so a repo with both shows each skill twice in Cursor), and with `--tools antigravity` into `.agent/skills/`; it writes `.agent-kit.json` with the version and a hash of every file. The core set is the daily work: project-docs, feature-brief, feature-spec, feature-report, bugfix, pr, explain, docs-check, resume, handoff, next. Running `install` again with a newer kit replaces only files nobody edited and lists the edited ones. The copies are the kit's: change them in the kit and reinstall, not in the repo. Commit the copies and the manifest in one PR. `uninstall` removes the copies and never the project's docs.
 
 **Hooks (opt-in).** `kit.mjs hooks <repo> [--scope local|project] [--tools claude,cursor]` registers `scripts/hooks.mjs` with the tools: at session start a short state (≤ 400 tokens, the same as `kit.mjs next`); at the end of a turn that changed the docs, `check-docs`, silent when clean and errors-only otherwise, plus a one-time reminder about a missing report or a stale note; before a push to the main branch, a force push or a deploy command, a question to the owner. Local scope (the default) writes `.claude/settings.local.json` for one person; project scope writes `.claude/settings.json` for the team and needs the in-repo install. Cursor gets the end-of-turn hook only. The owner's own hooks are kept; `--remove` and `uninstall` take out exactly the kit's. Hooks are a net, not a guarantee: the rules in `AGENTS.md` and the skills still apply.
 
@@ -239,7 +240,7 @@ New dependencies are allowed by default only under permissive licenses: MIT, Apa
 
 ## Cross-tool entry point
 
-`AGENTS.md` holds the real rules because most coding agents read it: Cursor and Antigravity read it natively. Claude Code reads `CLAUDE.md`, which imports it with a single `@AGENTS.md` line and adds only Claude-specific notes. Antigravity gives `GEMINI.md` priority over `AGENTS.md`, so use `GEMINI.md` only for Antigravity-only notes, never for a second copy of the rules. For a tool that reads none of these, add a one-line pointer in that tool's own rules file. One copy of the rules, many pointers: two copies always drift.
+`AGENTS.md` holds the real rules because most coding agents read it: Cursor, Codex CLI and Antigravity read it natively (Codex also reads nested `AGENTS.md` files from the repo root down to the folder it starts in). Claude Code reads `CLAUDE.md`, which imports it with a single `@AGENTS.md` line and adds only Claude-specific notes. Antigravity gives `GEMINI.md` priority over `AGENTS.md`, so use `GEMINI.md` only for Antigravity-only notes, never for a second copy of the rules. For a tool that reads none of these, add a one-line pointer in that tool's own rules file. One copy of the rules, many pointers: two copies always drift.
 
 These skills work the same in Claude Code, Cursor and Antigravity: each tool loads skill folders containing a `SKILL.md`, and the kit's install script links the same folders into each tool's skills directory (or `kit.mjs install` copies them into the repo, see above). Skills refer to each other by relative path (`../project-docs/…`), so they work wherever the kit is installed. Where a skill mentions a tool feature (a multiple-choice question UI, background sessions, worktrees), use the equivalent if the current tool has one and continue without it if not.
 

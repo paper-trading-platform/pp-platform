@@ -23,6 +23,7 @@ E10.1 lives in `services/ingestion/` and E10.2 in `services/auth/`. Details: [bu
 ## Folder rules
 - Show display names only, never emails.
 - The return ratio is never a float. Use a fixed-scale ratio (for example basis points) in storage and on the wire.
+- **Open gap (found by the setup review):** no ledger WP provides the equity of *all* accounts at one price snapshot; E8.1 is per account. E10.3's spec must add a ledger WP for a bulk internal endpoint or event first.
 
 ## Gate
 `make test`: `dotnet test`. A stub today.

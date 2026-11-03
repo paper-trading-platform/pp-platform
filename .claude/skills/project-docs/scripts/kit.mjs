@@ -4,15 +4,16 @@
 // project's docs with the template they follow. Global installs (links into ~/.claude, ~/.cursor,
 // ~/.gemini) are done by install.ps1 / install.sh instead.
 //
-//   node <kit>/project-docs/scripts/kit.mjs install   <repo> [--set core|all|a,b,c] [--tools claude,antigravity] [--force]
+//   node <kit>/project-docs/scripts/kit.mjs install   <repo> [--set core|all|a,b,c] [--tools claude,codex,antigravity] [--force]
 //   node <kit>/project-docs/scripts/kit.mjs status    <repo>
 //   node <kit>/project-docs/scripts/kit.mjs uninstall <repo> [--force]
 //   node <kit>/project-docs/scripts/kit.mjs mark-docs <repo> [--dry-run]
 //   node <kit>/project-docs/scripts/kit.mjs next      <repo> [--json]
 //   node <kit>/project-docs/scripts/kit.mjs hooks     <repo> [--scope local|project] [--tools claude,cursor] [--remove]
 //
-// install copies skills into <repo>/.claude/skills (read by Claude Code and Cursor) and, with
-// --tools antigravity, into <repo>/.agent/skills. It records every file and its hash in
+// install copies skills into <repo>/.claude/skills (read by Claude Code and Cursor), with
+// --tools codex into <repo>/.agents/skills (read by Codex CLI and Cursor), and with
+// --tools antigravity into <repo>/.agent/skills. It records every file and its hash in
 // <repo>/.agent-kit.json. Running it again with a newer kit replaces only the files nobody edited;
 // edited files are listed and left alone (--force overwrites them). Commit the copies and the
 // manifest: the whole team then uses the same version, and an upgrade is one reviewable diff.
@@ -42,7 +43,7 @@ import { projectState, suggestions } from "./state.mjs";
 
 const kitRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MANIFEST = ".agent-kit.json";
-const TOOL_DIRS = { claude: ".claude/skills", antigravity: ".agent/skills" };
+const TOOL_DIRS = { claude: ".claude/skills", codex: ".agents/skills", antigravity: ".agent/skills" };
 // Skills a teammate needs in daily work. Milestone and setup skills (plan, autopilot,
 // new-project, adopt-project, incident) stay with whoever runs the project; add them with --set all.
 const CORE = ["project-docs", "feature-brief", "feature-spec", "feature-report", "bugfix", "pr", "explain", "docs-check", "resume", "handoff", "next"];
@@ -113,7 +114,7 @@ function install() {
   if (unknown.length) { console.error(`Unknown skills: ${unknown.join(", ")} (have: ${all.join(", ")})`); process.exit(1); }
   if (!skills.includes("project-docs")) skills = ["project-docs", ...skills]; // every skill reads it
   const tools = String(flags.tools || old?.tools?.join(",") || "claude").split(",").map((t) => t.trim());
-  for (const t of tools) if (!TOOL_DIRS[t]) { console.error(`Unknown tool "${t}" (use: ${Object.keys(TOOL_DIRS).join(", ")}; Cursor reads .claude/skills)`); process.exit(1); }
+  for (const t of tools) if (!TOOL_DIRS[t]) { console.error(`Unknown tool "${t}" (use: ${Object.keys(TOOL_DIRS).join(", ")}; Cursor reads .claude/skills and .agents/skills)`); process.exit(1); }
 
   const oldFiles = old?.files || {};
   const files = {};

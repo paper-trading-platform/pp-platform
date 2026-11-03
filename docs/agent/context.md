@@ -24,6 +24,29 @@ Required tools ([ADR-004](decisions/ADR-004-toolchain-versions.md); each folder 
 | Python 3.13 and uv | dataset-prep, ml | Python 3.13 present; uv not checked |
 | kind and kubectl | Layer 5 | not checked |
 
+## Agent tooling
+**agent-kit is already installed in this repo.** Its skills are copied in and committed, so a fresh clone works in every tool with no setup:
+
+| Tool | Reads the rules from | Reads kit skills from |
+|---|---|---|
+| Claude Code | `CLAUDE.md` (imports `AGENTS.md`), plus each folder's `CLAUDE.md` when it works there | `.claude/skills/` |
+| Codex CLI | `AGENTS.md`, from the repo root down to the folder it starts in (start Codex in a service folder to get that folder's rules too) | `.agents/skills/` |
+| Cursor | `AGENTS.md`, root and nested | `.agents/skills/` and `.claude/skills/` (both folders, so each skill appears twice in Cursor; harmless, and logged in the friction log) |
+
+`.agent-kit.json` records the kit version, the skill set, the tools and a hash of every copied file.
+
+**When to refresh the copies:** whenever the kit changes on `marco/main` (for example a ported ECC piece, or a fix from the friction log). Nothing updates automatically. Run this from the repo root, with the kit checkout beside the project files:
+```bash
+git -C agent-kit switch marco/main
+node agent-kit/project-docs/scripts/kit.mjs install . --set all --tools claude,codex
+node agent-kit/project-docs/scripts/kit.mjs status .
+```
+Then commit `.claude/skills/`, `.agents/skills/` and `.agent-kit.json` together (`chore(kit): refresh agent-kit to <commit>`). Never edit the copies in this repo: change the kit, then reinstall. A copy edited by hand is listed and left alone by `install`.
+
+Teammates don't need the kit checkout unless they refresh the copies. The kit's per-person installer (`install.ps1` / `install.sh`) is **not** needed for this project.
+
+**Optional per-person tools** (not committed, off by default): ponytail ([working-modes.md](devflow/working-modes.md#ponytail-optional-per-person)).
+
 ## Configuration
 Each service will document its variables in its own `.env.example` (created by its first WP). Real values live in untracked `.env` files on each machine. Never write values here.
 

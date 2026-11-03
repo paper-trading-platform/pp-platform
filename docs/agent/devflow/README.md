@@ -6,6 +6,7 @@ How we improve the way we build with agents ([constitution §7](../../CONSTITUTI
 |---|---|---|
 | [friction-log.md](friction-log.md) | What slowed us or hurt quality, with evidence and a proposed fix | any agent or person, at handoff |
 | [ecc-backlog.md](ecc-backlog.md) | ECC ideas worth trying, mapped against what agent-kit already does | the owner, or an agent when asked |
+| [working-modes.md](working-modes.md) | ECC's loop mapped onto a WP, the two build modes, and when to use ponytail | the owner |
 | [agent-comparison.md](agent-comparison.md) | The protocol and the run-record format for comparing agents on WPs | the owner |
 
 Run records go in `runs/<WP-ID>/<run-id>.md` (a folder created by the first comparison).

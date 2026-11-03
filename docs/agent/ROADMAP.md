@@ -28,6 +28,8 @@ The short version, for the owner and for agents. Each line links to where the de
 - [ ] Spec the starter WPs into `docs/wp/`: E6.3, E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
 
 ## Next
+- [ ] Owner decision: accept or reject [ADR-008](decisions/ADR-008-published-read-models.md) (read models), before E0.3 and E0.5 are specced.
+- [ ] First dev-flow experiments: ECC continuous-learning-v2 on one person's Layer 1 sessions; ponytail off vs full on one non-critical WP ([working modes](devflow/working-modes.md)).
 - [ ] Baseline runs: each starter WP once with the baseline agent; fix the spec ambiguities it exposes, then compare.
 - [ ] Layer 0: E0.1 remainder, E0.7, then E0.2, E0.3 and E0.5 in parallel, then E0.4, E0.6 and E0.8.
 - [ ] Independent from day one: E6.3 money primitives, E7.1 order book.
@@ -38,4 +40,5 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] Setup review: ECC loop and build modes ([ADR-009](decisions/ADR-009-build-modes.md)), continuous-learning-v2 and ponytail documented, kit copies for Codex (`.agents/skills/`), read-model contradiction found ([ADR-008](decisions/ADR-008-published-read-models.md), proposed): 2026-11-04
 - [x] Initial setup: constitution, agent docs, ADR-001 to ADR-007, per-folder AGENTS.md and stub Makefiles, agent-kit installed from `marco/main`: 2026-11-03

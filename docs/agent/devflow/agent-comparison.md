@@ -5,7 +5,7 @@ How we compare agents, modes and models on WPs. Based on the build roadmap's pro
 ## Protocol
 1. **Freeze the base.** Merge the WP's inputs, then `git tag wp/<ID>-base`.
 2. **Same spec, same checks.** Every contender gets `docs/wp/<ID>.md` and the same first prompt (below). Hidden checks stay outside the repo.
-3. **One variable per experiment:** the agent, the mode (plan first or direct; with or without the repo instruction files; sub-agents or not), the model, the effort level, or one dev-flow change from the friction log.
+3. **One variable per experiment:** the agent, the mode (plan first or direct; with or without the repo instruction files; sub-agents or not), the build mode (clarify-first or autonomous-TDD, [working-modes.md](working-modes.md)), the ponytail level, the model, the effort level, or one dev-flow change from the friction log.
 4. **Isolated runs.** One worktree per run, outside the repo or in the gitignored `.worktrees/`: `git worktree add .worktrees/<ID>-<agent>-<n> -b wp/<ID>-run-<agent>-<n> wp/<ID>-base`.
 5. **Baseline first.** The first run of every WP uses the baseline agent (Claude Code, default mode). Fix the spec ambiguities it exposes before comparing. Otherwise the comparison measures the spec, not the agent.
 6. **Repeat when it matters.** For a ★ WP used to choose between setups, run each contender at least twice. Pass^k (all runs pass) says more than one lucky pass.
@@ -24,8 +24,8 @@ One file per run: `runs/<ID>/<agent>-<n>.md`, inside this folder.
 ```
 # <ID> · <agent> · run <n>
 - Date / base tag / branch: <YYYY-MM-DD> / wp/<ID>-base / wp/<ID>-run-<agent>-<n>
-- Variable under test: <agent | mode | model | effort | dev-flow change>; everything else: <baseline settings>
-- Agent, model, mode, effort: <…>
+- Variable under test: <agent | mode | build mode | ponytail | model | effort | dev-flow change>; everything else: <baseline settings>
+- Agent, model, effort: <…>    Build mode: <clarify-first | autonomous-TDD>    ponytail: <off | lite | full | ultra>
 - Acceptance checks: <n>/<N>    Hidden checks: <n>/<N>
 - Build and lint clean: <yes/no>
 - Files changed outside the WP folder: <count, list>

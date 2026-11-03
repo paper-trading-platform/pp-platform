@@ -18,7 +18,7 @@ flowchart TB
 
 ## Layers and dependency direction
 - **Between folders:** the only allowed dependency is on `contracts/` (OpenAPI, JSON Schema, the tick format), read-only. No folder imports code from another ([ADR-003](decisions/ADR-003-no-shared-code.md)). Enforced by review, and by the "files outside the WP folder" check on every WP. Each service's build reads only its own folder and `contracts/`.
-- **Between services at runtime:** HTTP through the gateway, using contracts from `contracts/`, and Kafka topics defined in `contracts/`. No service reads another service's database or Redis keys, except the latest-price keys that tick-writer owns and whose format `contracts/` defines.
+- **Between services at runtime:** HTTP through the gateway, using contracts from `contracts/`, and Kafka topics defined in `contracts/`. No service reads another service's storage, except tick-writer's published read models: the bar views and the latest-price keys, defined in `contracts/` ([ADR-008](decisions/ADR-008-published-read-models.md), proposed).
 - **Inside a .NET service:** vertical slices ([conventions/dotnet.md](conventions/dotnet.md)). Each slice depends on the service's own domain and infrastructure folders, never on another slice.
 - **Inside a Go service:** packages by feature under the service's internal folder, with `main` only wiring ([conventions/go.md](conventions/go.md)).
 

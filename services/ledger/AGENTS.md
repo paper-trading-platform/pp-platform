@@ -43,6 +43,8 @@ Details: [build roadmap, E6](../../docs/roadmap/build-roadmap.md#e6-ledger-and-o
 - Every endpoint checks ownership (the account from the token). Internal endpoints are never routed by the gateway.
 - Every money-moving test runs against real Postgres with real parallel requests. No in-memory EF provider.
 - The E8 slices are read-only and start after the E6 schema is frozen.
+- Latest prices are read from tick-writer's published Redis keys only, in the format `contracts/` defines ([ADR-008](../../docs/agent/decisions/ADR-008-published-read-models.md), proposed).
+- **Open question (decide in E6.10's spec):** how the internal endpoints authenticate the order engine. Not being routed by the gateway is not enough, because any container on the compose network can reach them. Options: a separate internal port, plus a shared internal token from the environment, or a service JWT.
 
 ## Gate
 `make test`: `dotnet test` (Testcontainers Postgres and Redis). A stub today.

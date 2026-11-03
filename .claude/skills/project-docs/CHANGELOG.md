@@ -4,6 +4,12 @@ The kit version describes the **docs structure** a project uses. Skill behavior 
 
 Current version: **1.7**
 
+## Unreleased (branch marco/main)
+
+Structure: none.
+
+Skill behavior: `kit.mjs install --tools codex` copies the skills into `.agents/skills/`, the folder Codex CLI reads in a repo (Cursor reads it too, next to `.claude/skills/`, so a repo with both copies shows each skill twice in Cursor). `project-docs` notes that Codex CLI reads `AGENTS.md`, including nested ones, natively. Tried on a real project: a monorepo installed with `--tools claude,codex`.
+
 ## 1.7 (2026-10-14)
 
 Theme: telling people what changed.

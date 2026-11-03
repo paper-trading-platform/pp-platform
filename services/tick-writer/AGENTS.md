@@ -28,7 +28,7 @@ Every tick is stored exactly once, even with redelivery, crashes and rebalances.
 Details: [build roadmap, E3](../../docs/roadmap/build-roadmap.md#e3-tick-pipeline).
 
 ## Folder rules
-- The Redis key format for latest prices is defined in `contracts/`, because market-data-api reads it.
+- This service publishes two read models that other services read: the bar views (market-data-api) and the latest-price Redis keys (market-data-api, ledger). Their shape is defined in `contracts/`, and changing it is a contract WP ([ADR-008](../../docs/agent/decisions/ADR-008-published-read-models.md), proposed). Everything else here is private.
 - Migrations are re-runnable, and tested on a real database.
 - Flush at 5,000 rows or 200 ms, whichever comes first, using the injected clock.
 

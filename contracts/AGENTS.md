@@ -42,3 +42,7 @@ Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0
 - A loose schema (`additionalProperties` left open, missing `required`) lets consumers drift silently.
 - An error format defined per API instead of once gives the dashboard three error shapes.
 - Forgetting `seq` and its per-symbol meaning in the tick and event schemas breaks deduplication downstream (E3.4, E7.2).
+- Gaps found by the setup review (2026-11-04), to be settled in the contract WPs:
+  - **Read models (E0.3 or E0.5, with E3.1).** The latest-price Redis key format and the bar views' names and columns are contracts, because other services read them ([ADR-008](../docs/agent/decisions/ADR-008-published-read-models.md), proposed).
+  - **order-events payload (E0.3).** E7.4 rebuilds the order book from these events, so an "opened" event must carry everything the book needs: order id, symbol, side, limit price, quantity, status and a per-order version. E5.6 routes events to the owner's connections, so every event also carries the user id (or the contract states that account id equals user id).
+  - **Internal ledger API (E0.5).** The order engine calls the ledger's fill endpoint (E6.10) and open-orders snapshot (E6.11). These need an internal OpenAPI file, marked as not routed by the gateway, and a stated way to authenticate service-to-service calls.

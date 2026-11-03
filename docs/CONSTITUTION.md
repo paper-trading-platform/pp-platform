@@ -31,7 +31,7 @@ Each principle is concrete enough to point at a violation.
 
 These are decided. Re-arguing them needs a new ADR, not a code change.
 
-- **Services own their data.** Each service has its own database or schema. No service reads another's tables. Data moves over Kafka events or HTTP contracts.
+- **Services own their data.** Each service has its own database or schema. No service reads another's storage, except the read models tick-writer publishes in `contracts/` (bar views and latest-price keys, [ADR-008](agent/decisions/ADR-008-published-read-models.md), proposed). Everything else moves over Kafka events or HTTP contracts.
 - **Events over Kafka** for ticks, order events and anomalies. Keys and partitions are defined in `contracts/`. A transactional outbox carries events out of the ledger.
 - **SSE for streaming** to the browser, behind a one-time ticket.
 - **Idempotency everywhere money moves:** an `Idempotency-Key` on order creation, unique fills, and conditional state transitions.
@@ -53,6 +53,14 @@ The unit of work is the **work package (WP)**: one task, one folder, one PR, wit
 5. **Merge.** The owner merges the chosen run into `main` once CI is green. No human approval is required ([ADR-005](agent/decisions/ADR-005-trunk-branching.md)). Agents never merge or push on their own.
 6. **Record.** The WP spec gets a short "Result" section: what was built, the evidence, and any deviations. The comparison record is filled in when runs were compared. Living docs (`docs/agent/`) are updated in the same PR.
 
+**The loop.** Every WP runs ECC's core loop, **Plan → Test → Implement → Review → Verify → Remember → Improve**, mapped onto the steps above. Plan is the spec. Test means failing tests first. Implement stays inside the folder. Review is fresh-context. Verify means the checks. Remember means the docs and `CURRENT_STATE.md`. Improve means §7. The step-by-step mapping is in [working modes](agent/devflow/working-modes.md#the-loop).
+
+**Build modes.** Each spec names how open questions are resolved during the build ([ADR-009](agent/decisions/ADR-009-build-modes.md)):
+- **clarify-first** (agent-kit style): the agent asks the owner before coding. This is the default for critical areas, infra, UI and docs.
+- **autonomous-TDD** (ECC style): failing tests come first, there are no questions, and assumptions are recorded in the Result. This is the default for other logic, SQL, concurrency and test WPs.
+
+The stopping rules in §5 hold in both modes. Optional per-person tools that change how verbose or minimal the agent is (ponytail) are described in [working modes](agent/devflow/working-modes.md#ponytail-optional-per-person). They are off by default.
+
 **Lanes.** The agent-kit lanes still apply inside a WP. A tiny fix needs no spec. A bug gets a regression test that fails before the fix. A WP in a critical area never takes the tiny lane.
 
 **Cut order when time runs short:** E7 (fall back to E7.F), then E14a, then the Extended epics. Never cut: E15, the money path (E6.3 to E6.5, E6.12), or a runnable `main`.
@@ -69,7 +77,7 @@ The unit of work is the **work package (WP)**: one task, one folder, one PR, wit
   - the next step is outward-facing (push, deploy, publishing, deleting data).
 - **Never:** invent requirement text (the requirements document is not in the repo yet: [requirements](requirements/README.md)), weaken or skip a test to get green, put secrets in code or logs, or edit agent-kit or ECC from a project session.
 - **End of session:** update `CURRENT_STATE.md`, and add any friction to the [friction log](agent/devflow/friction-log.md) (section 7).
-- **Tools:** Claude Code, Cursor and Codex CLI all read `AGENTS.md`. Agent-kit skills are copied into `.claude/skills/` from the owner's kit branch, so every teammate runs the same version.
+- **Tools:** Claude Code, Cursor and Codex CLI all read `AGENTS.md`. Agent-kit skills are copied in from the owner's kit branch, so every teammate runs the same version: `.claude/skills/` for Claude Code, and `.agents/skills/` for Codex CLI. Cursor reads both. How to install and refresh the copies: [context.md](agent/context.md#agent-tooling).
 
 ## 6. Team
 
@@ -91,6 +99,8 @@ Agents and people watch how the work goes as well as what gets built. Improving 
 
 **Sources.** [devflow/ecc-backlog.md](agent/devflow/ecc-backlog.md) lists the ECC ideas worth trying, why they might help, and what agent-kit already covers. ECC is MIT-licensed. Ported pieces keep an attribution line. ECC is never installed wholesale in this project: it would blur agent comparisons and fill the context with unrelated skills.
 
+**Automating the loop: ECC continuous-learning-v2.** The friction log is the manual version of ECC's learning system. continuous-learning-v2 uses hooks to observe sessions and records small **instincts**: one trigger, one action, a confidence score from 0.3 to 0.9, and the evidence, scoped per project. Instincts that recur are clustered and promoted into skills, rules or agents. This is the first planned automation of "Remember → Improve". It will be tried on one person's sessions for one layer, and what it learns will be compared with what the friction log caught by hand ([ecc-backlog](agent/devflow/ecc-backlog.md#p1-try-during-layers-0-and-1)). Instincts it proposes are treated like friction entries: the owner triages them, and nothing reaches agent-kit unreviewed.
+
 **Agents propose; the owner decides.** An agent may suggest a flow change at any natural pause, in one line, with evidence. It never changes agent-kit, the constitution, CI or hooks without being asked.
 
 ## Amending
@@ -98,3 +108,4 @@ Agents and people watch how the work goes as well as what gets built. Improving 
 Only the owner amends this document. An amendment edits the text and adds one line below with the date and the reason. A change that reverses a decision also gets an ADR.
 
 - 2026-11-03: adopted.
+- 2026-11-04: added ECC's loop, build modes (ADR-009), ponytail as an optional tool, continuous-learning-v2 as the planned automation of §7, kit copies for Codex, and the read-model exception (ADR-008, proposed).

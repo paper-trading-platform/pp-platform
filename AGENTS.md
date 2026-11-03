@@ -7,7 +7,7 @@ Read [docs/CONSTITUTION.md](docs/CONSTITUTION.md) first: goals, principles, how 
 ## Non-negotiable rules
 - One work package (WP), one folder. Edit only the folder named in the WP spec (`docs/wp/<ID>.md`); everything else is read-only. A contract change is its own WP.
 - Money is never a float: integers in fixed scales or `NUMERIC`, in every language. Enforced by review and E6.3 property tests.
-- Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's database.
+- Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's storage, except the read models tick-writer publishes in `contracts/` ([ADR-008](docs/agent/decisions/ADR-008-published-read-models.md), proposed).
 - Every consumer tolerates redelivery (idempotent keys, `ON CONFLICT DO NOTHING`, conditional updates), and a test proves it.
 - .NET services use vertical slices, Minimal APIs and one folder per feature. No MediatR, no repository layer, no AutoMapper ([ADR-002](docs/agent/decisions/ADR-002-dotnet-vertical-slices.md)).
 - Secrets come from the environment only: never committed, never logged. `.env` is gitignored; `.env.example` lists the names.
@@ -43,7 +43,7 @@ Docs structure: agent-kit 1.7
 
 ## How we work
 - Read `docs/agent/CURRENT_STATE.md` at the start of a session; update it before you stop.
-- Work from a WP spec. No spec yet? Write it from the template first, and ask the owner about any gaps.
+- Work from a WP spec. No spec yet? Write it from the template first, and ask the owner about any gaps. Follow the spec's build mode: clarify-first means ask before coding, and autonomous-TDD means failing tests first and assumptions recorded ([working modes](docs/agent/devflow/working-modes.md)).
 - Size the change (tiny / bug / normal / big / spike). Critical areas are never tiny.
 - Keep docs true in the same change. A doc that contradicts the code is a bug.
 - Verify before you claim: run the checks and read the output. Say plainly what you did not verify.
