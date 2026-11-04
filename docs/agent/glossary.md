@@ -33,4 +33,5 @@
 | SSE | Server-Sent Events: a one-way HTTP stream from server to browser, used for prices and order events | E5 |
 | Stream ticket | A one-time token (30 s in Redis) a logged-in user exchanges for an SSE connection, so the JWT never goes in a URL | E1.6, E5.1 |
 | Tick | One trade or price update: symbol, time, integer price and quantity, `seq` | E0.2 |
+| Valkey | The Redis-compatible server we run (BSD-3); the docs say "Redis" for the protocol and client libraries | [ADR-011](decisions/ADR-011-dev-stack-services.md) |
 | WP (work package) | One task one agent can finish alone, in one folder, with checks that say when it is done | [docs/wp/](../wp/README.md) |

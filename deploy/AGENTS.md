@@ -14,7 +14,7 @@ One command brings up everything on any team member's machine: `make up` for com
 ## Planned layout
 ```
 deploy/
-  compose/      docker-compose.yml: Kafka (one broker), Postgres x2, TimescaleDB, Redis, MinIO; topic init; profiles (E0.4, E13.2 metrics profile)
+  compose/      docker-compose.yml: Kafka (one broker), Postgres x2, TimescaleDB, Valkey, SeaweedFS; topic and bucket init; profiles (E0.4, E13.2 metrics profile). Services: [ADR-011](../docs/agent/decisions/ADR-011-dev-stack-services.md)
   k8s/          kind cluster script, Kustomize base and local overlay, dependency manifests, migration and topic jobs (E14a.4 to E14a.6)
   terraform/    GCP network, registry, GKE Autopilot, data services; gcp overlay (E14b, Extended)
   Makefile
@@ -23,8 +23,7 @@ deploy/
 ## Work packages
 | WP | Title | Needs |
 |---|---|---|
-| E0.4 ★ | Compose stack | E0.1, E0.3 |
-| E0.8 ★ | End-to-end smoke script (location to settle in its spec: here or a tools folder) | E0.4, E0.5 |
+| E0.4 ★ | Compose stack ([spec](../docs/wp/E0.4.md)) | E0.1, E0.3 |
 | E13.2 | Prometheus and Grafana compose profile (Extended) | E2.6, E3.2, E5.3 |
 | E14a.4 | kind cluster and base manifests | E14a.1 to E14a.3 |
 | E14a.5 | Dependencies in the cluster | E14a.4 |
@@ -37,7 +36,7 @@ Details: [build roadmap](../docs/roadmap/build-roadmap.md) (E0, E14a, E14b).
 - Image tags are pinned (no `latest`). Ports, volumes and topic names come from `contracts/` where they are defined there.
 - Secrets come from untracked `.env` files and are never written into manifests. `.env.example` lists the names.
 - Ask the owner before starting the stack or the cluster from an agent session. It is long-running and heavy.
-- Pick Kafka, TimescaleDB and MinIO images under licenses the project accepts, and record the image and its license in the WP Result.
+- Use the services and licenses from [ADR-011](../docs/agent/decisions/ADR-011-dev-stack-services.md): Apache Kafka, Postgres, TimescaleDB (TSL accepted), Valkey (not Redis), SeaweedFS (not MinIO). Record each pinned image and its license in the WP Result.
 
 ## Gate
 `make test`: `docker compose config` validates. From E0.4 on, it also checks that `make up` reaches all-healthy and that the topics exist. A stub today.

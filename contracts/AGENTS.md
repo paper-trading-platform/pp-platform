@@ -16,21 +16,24 @@ Freeze the boundaries early, so that services can be built in parallel by differ
 contracts/
   ticks/        tick-file format spec, sample file, manifest format, validation script   (E0.2)
   events/       JSON Schemas: ticks, order-events, anomalies, DLQ envelope; keys and partitions   (E0.3)
-  openapi/      auth, market-data, ledger, admin-replay, stream-ticket, and a common.yaml for errors and pagination   (E0.5)
+  read-models/  latest-price key and bar views published by tick-writer   (E0.3, ADR-008)
+  openapi/      common, auth, market-data, ledger, ledger-internal, admin-replay, stream   (E0.5)
+  package.json  pinned Node tooling (ajv, Redocly CLI); validators use Node built-ins where possible
   Makefile      lint and validate everything
 ```
 
 ## Work packages
 | WP | Title | Needs |
 |---|---|---|
-| E0.2 ★ | Tick file format | E0.1 |
-| E0.3 ★ | Kafka event schemas | E0.1 |
-| E0.5 | OpenAPI v0 | E0.1 |
+| E0.2 ★ | Tick file format ([spec](../docs/wp/E0.2.md)) | E0.1 |
+| E0.3 ★ | Kafka event schemas and read models ([spec](../docs/wp/E0.3.md)) | E0.1 |
+| E0.5 | OpenAPI v0 ([spec](../docs/wp/E0.5.md)) | E0.1 |
 
 Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0-foundations).
 
 ## Folder rules
 - No code that another folder imports. Generators run in the consuming folder.
+- Conventions: [ADR-012](../docs/agent/decisions/ADR-012-contract-conventions.md) (decimal strings, JSON events, CSV.gz ticks, account id = user id).
 - Money and quantity are integers with an explicit scale in every schema: price and quantity at scale 8, cash in micro-USD at scale 6 ([ADR-010](../docs/agent/decisions/ADR-010-money-representation.md)). Times are UTC, and ticks use microseconds.
 - Every event schema names its Kafka key (symbol or account id) and the partition count.
 - Linters are permissive-licensed CLI tools, chosen in E0.3 and E0.5.

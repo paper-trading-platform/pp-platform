@@ -1,6 +1,6 @@
 # services/ingestion/: replay ticks into Kafka
 
-A Go service that reads tick files from disk or MinIO, merges symbols in time order, plays them into the `ticks` topic at 1x to 100x, and exposes an admin replay-control API. Epics E2 (Layer 1) and E13.1, plus E10.1 (Extended). The root [AGENTS.md](../../AGENTS.md), the [constitution](../../docs/CONSTITUTION.md) and the [Go conventions](../../docs/agent/conventions/go.md) apply.
+A Go service that reads tick files from disk or SeaweedFS (S3 API), merges symbols in time order, plays them into the `ticks` topic at 1x to 100x, and exposes an admin replay-control API. Epics E2 (Layer 1) and E13.1, plus E10.1 (Extended). The root [AGENTS.md](../../AGENTS.md), the [constitution](../../docs/CONSTITUTION.md) and the [Go conventions](../../docs/agent/conventions/go.md) apply.
 
 ## Goal
 Replayed history behaves like a live market: correct order, correct pacing, no drift, and controllable while it runs.

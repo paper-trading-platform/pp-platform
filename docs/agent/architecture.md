@@ -8,7 +8,7 @@ Today the repo is a **skeleton**. Every folder exists with its `AGENTS.md` (scop
 flowchart TB
   root[repo root: AGENTS.md, Makefile, docs/] --> contracts[contracts/]
   root --> deploy[deploy/]
-  root --> tools[tools/dataset-prep/]
+  root --> tools[tools/dataset-prep/, tools/e2e-smoke/]
   root --> services[services/*: 10 service folders]
   root --> web[web/dashboard/]
   contracts -. read by .-> services
@@ -39,6 +39,7 @@ flowchart TB
 | services/leaderboard | Rankings (E10, .NET, Extended). Skeleton only | `services/leaderboard/AGENTS.md` |
 | services/ml | Volatility and anomaly helper (E9, Python, Extended). Skeleton only | `services/ml/AGENTS.md` |
 | web/dashboard | Angular UI (E11, E11b). Skeleton only | `web/dashboard/AGENTS.md` |
+| tools/e2e-smoke | End-to-end smoke test of the running platform (E0.8, Go). Skeleton only | `tools/e2e-smoke/AGENTS.md` |
 
 ## Data model
 No tables exist yet. Planned ownership (one database or schema per service): auth (users, refresh tokens), ledger (accounts, orders, fills, ledger entries, positions, outbox, idempotency keys), tick-writer (the ticks hypertable and aggregates in TimescaleDB), market-data-api (instruments, watchlists). The diagram and the table are added by the WPs that create the first migrations (E1.1, E3.1, E4.1, E6.1).
@@ -51,7 +52,7 @@ None run yet. The flows that will matter most, each documented when it ships: re
 ## External services
 | Service | Used for | When it fails |
 |---|---|---|
-| None at runtime | Historical data files are downloaded once by a person (E2a.3) and stored locally or in MinIO | Not a runtime dependency |
+| None at runtime | Historical data files are downloaded once by a person (E2a.3) and stored on disk or in SeaweedFS ([ADR-011](decisions/ADR-011-dev-stack-services.md)) | Not a runtime dependency |
 
 ## Security model
 Not built yet. Decided boundaries:

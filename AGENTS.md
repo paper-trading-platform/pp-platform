@@ -25,6 +25,7 @@ Gate before any PR: `make -C <wp folder> test` green, plus the WP's acceptance c
 ## Where things are
 Docs structure: agent-kit 1.7
 - Constitution (goals, principles, flow): `docs/CONSTITUTION.md`
+- User guide for people (setup, daily loop, commands): `docs/USER-GUIDE.md`
 - Roadmap hub, the short version with links: `docs/agent/ROADMAP.md`
 - Full build roadmap (every epic and WP): `docs/roadmap/build-roadmap.md`
 - WP specs and their template: `docs/wp/`

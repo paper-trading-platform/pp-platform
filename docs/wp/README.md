@@ -15,4 +15,4 @@ A spec is not rewritten after Done. Follow-up work becomes a new WP, or a bug wi
 
 ## Starter set (spec these first)
 
-E6.3, E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4: one per kind of work. E0.1 (repo skeleton) is partly done by the initial setup. Its spec should list what is left: a real `make up`, real per-folder test targets, and verifying it on all teammates' machines.
+E6.3, E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4: one per kind of work. Layer 0 is fully specced too (E0.1 to E0.8); see the [roadmap hub](../agent/ROADMAP.md) for the run order.

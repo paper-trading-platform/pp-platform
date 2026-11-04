@@ -25,13 +25,13 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Now
 - [ ] Toolchain on every machine: .NET 10, Go, Node LTS, make ([context.md](context.md)). This blocks every build WP.
-- [ ] Spec the starter WPs into `docs/wp/`: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) done (Ready once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
+- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run order: E0.1 and E0.7, then E0.2, E0.3 and E0.5 in parallel, then E0.4, E0.6 and E0.8.
+- [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
 ## Next
 - [ ] First dev-flow experiments: ECC continuous-learning-v2 on one person's Layer 1 sessions; ponytail off vs full on one non-critical WP ([working modes](devflow/working-modes.md)).
 - [ ] Baseline runs: each starter WP once with the baseline agent; fix the spec ambiguities it exposes, then compare.
-- [ ] Layer 0: E0.1 remainder, E0.7, then E0.2, E0.3 and E0.5 in parallel, then E0.4, E0.6 and E0.8.
 - [ ] Independent from day one: E6.3 money primitives, E7.1 order book.
 - [ ] Requirements document into `docs/requirements/` (owner).
 
@@ -40,5 +40,6 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] Layer 0 specs, [ADR-011](decisions/ADR-011-dev-stack-services.md) (Valkey, SeaweedFS, TimescaleDB TSL accepted), [ADR-012](decisions/ADR-012-contract-conventions.md) (decimal strings, JSON events, CSV.gz, account id = user id), the [user guide](../USER-GUIDE.md): 2026-11-04
 - [x] Setup review: ECC loop and build modes ([ADR-009](decisions/ADR-009-build-modes.md)), continuous-learning-v2 and ponytail documented, kit copies for Codex (`.agents/skills/`), read-model contradiction resolved ([ADR-008](decisions/ADR-008-published-read-models.md), accepted): 2026-11-04
 - [x] Initial setup: constitution, agent docs, ADR-001 to ADR-007, per-folder AGENTS.md and stub Makefiles, agent-kit installed from `marco/main`: 2026-11-03
