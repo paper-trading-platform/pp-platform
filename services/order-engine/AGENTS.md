@@ -1,12 +1,12 @@
 # services/order-engine/: limit-order triggering
 
-A Go service that keeps an in-memory book of open limit orders per symbol, consumes `ticks`, finds the orders each tick crosses, and asks the ledger to fill them through an idempotent internal endpoint. It rebuilds the book on start. Epic E7, Layer 4, the last part of Core. The root [AGENTS.md](../../AGENTS.md), the [constitution](../../docs/CONSTITUTION.md) and the [Go conventions](../../docs/agent/conventions/go.md) apply. **Fills are a critical-area candidate** ([critical.md](../../docs/agent/critical.md)).
+A Go service that keeps an in-memory book of open limit orders per symbol, consumes `ticks`, finds the orders each tick crosses, and asks the ledger to fill them through an idempotent internal endpoint. It rebuilds the book on start. Epic E7, Layer 4, the last part of Core. The root [AGENTS.md](../../AGENTS.md), the [constitution](../../docs/CONSTITUTION.md) and the [Go conventions](../../docs/agent/conventions/go.md) apply. **Fills (E7.3 to E7.5) are the critical area "order engine fills"** ([critical.md](../../docs/agent/critical.md)). The book (E7.1) and the trigger loop (E7.2) are not critical.
 
 ## Goal
 Every open limit order is filled exactly once when the price crosses it. Duplicate ticks, restarts and cancel-versus-fill races are all survived.
 
 ## Strategy
-- **A data structure first, isolated (E7.1, startable today).** Price-sorted buy and sell sides per symbol, with efficient insert, remove and "all orders crossed by P". Property tests compare it with a naive scan.
+- **A data structure first, isolated (E7.1, startable today; spec: [docs/wp/E7.1.md](../../docs/wp/E7.1.md)).** Price-sorted buy and sell sides per symbol on google/btree. Crossed(P) is read-only and inclusive; orders leave only through an explicit Remove when the ledger confirms. Property tests compare it with a naive scan.
 - **Idempotency carries the correctness (E7.3).** The fill key is derived from the order id. The ledger's E6.10 is the source of truth, and "already filled" counts as success. Retries with backoff plus a circuit breaker.
 - **Ignore stale ticks (E7.2):** a tick with `seq` at or below the last seen value for its symbol is dropped.
 - **Rebuild = snapshot + events (E7.4):** load open orders from E6.11, then apply `order-events`, so no order is missing and none is phantom.
