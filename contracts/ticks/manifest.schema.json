@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pp-trade.local/contracts/ticks/manifest.schema.json",
+  "title": "Paper-trading tick dataset manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "datasetId", "createdAt", "source", "synthetic", "seed", "priceScale", "qtyScale", "symbols"],
+  "properties": {
+    "formatVersion": { "const": "1" },
+    "datasetId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": { "enum": ["binance-aggtrades", "bars-bridge", "synthetic"] },
+    "synthetic": { "type": "boolean" },
+    "seed": { "type": ["integer", "null"] },
+    "priceScale": { "const": 8 },
+    "qtyScale": { "const": 8 },
+    "symbols": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["symbol", "files"],
+        "properties": {
+          "symbol": { "type": "string", "pattern": "^[A-Z0-9]{2,20}$" },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "date", "rows", "firstSeq", "lastSeq", "firstTsUs", "lastTsUs", "sha256"],
+              "properties": {
+                "path": { "type": "string", "pattern": "^[^\\\\/]+/[^\\\\/]+\\.csv\\.gz$" },
+                "date": { "type": "string", "format": "date" },
+                "rows": { "type": "integer", "minimum": 1 },
+                "firstSeq": { "type": "integer", "minimum": 1 },
+                "lastSeq": { "type": "integer", "minimum": 1 },
+                "firstTsUs": { "type": "integer", "minimum": 0 },
+                "lastTsUs": { "type": "integer", "minimum": 0 },
+                "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
