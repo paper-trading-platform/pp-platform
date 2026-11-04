@@ -1,7 +1,7 @@
 # ADR-005: Trunk-based branches per WP, no required approvals
 <!-- agent-kit 1.7: template adr -->
 
-Status: Accepted · Date: 2026-11-03
+Status: Superseded by [ADR-013](ADR-013-agents-commit-merge-push.md) (who may merge and push; everything else here still holds) · Date: 2026-11-03
 
 ## Context
 A small team, a short timeline, and an agent-comparison protocol that needs a frozen base per WP and isolated runs. The owner owns most of the system and does not want approval gates.

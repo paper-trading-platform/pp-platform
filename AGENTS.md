@@ -48,5 +48,5 @@ Docs structure: agent-kit 1.7
 - Size the change (tiny / bug / normal / big / spike). Critical areas are never tiny.
 - Keep docs true in the same change. A doc that contradicts the code is a bug.
 - Verify before you claim: run the checks and read the output. Say plainly what you did not verify.
-- Never push, merge, deploy or delete data without the owner's word. Ask before starting long-running services.
+- You may commit, merge a WP branch into `main` and push, once the WP's checks pass and its Result is filled in. **Critical-area WPs merge only with the owner's OK** ([ADR-013](docs/agent/decisions/ADR-013-agents-commit-merge-push.md)). Ask before deploying, deleting data, force-pushing or rewriting `main`, deleting remote branches or tags, and starting long-running services.
 - Hit friction (a misfiring skill, a vague spec, a missing check)? Add one line to `docs/agent/devflow/friction-log.md` at handoff.

@@ -52,7 +52,7 @@ Each service will document its variables in its own `.env.example` (created by i
 
 ## House rules
 - Ask before starting long-running services (the compose stack, kind) or anything that downloads large data (E2a.3 is run by a person, not an agent).
-- Never push, merge or tag on the remote. Local base tags for comparisons are fine.
+- Agents may commit, merge into `main` and push branches and `main` ([ADR-013](decisions/ADR-013-agents-commit-merge-push.md)); critical-area merges wait for the owner's OK. Local tags (base tags) are fine. Never force-push or rewrite `main`, push tags, or delete remote branches or tags without the owner's word.
 - Never read or print `.env` files or credentials.
 - Never edit `agent-kit/` or `ECC/` from this project. Kit changes go through the friction log, and then the owner's kit branch.
 

@@ -68,7 +68,7 @@ Every WP follows **Plan → Test → Implement → Review → Verify → Remembe
    - confirm `git diff --name-only wp/E6.3-base` lists only the WP's folder.
 6. **Review.** For critical areas (ledger, auth, order-engine fills), start a **fresh** session and ask: "Review the diff of `wp/E6.3-money` against `wp/E6.3-base` using `docs/wp/E6.3.md` and `services/ledger/AGENTS.md`. List findings by severity." Fix what matters.
 7. **Record** the spec's Result section: checks, break-it check, review, deviations, assumptions.
-8. **Merge** (you, never the agent): squash into `main` with `feat(ledger): money primitives (E6.3)`. No approval is needed; green checks are the bar.
+8. **Merge.** The agent squash-merges into `main` (`feat(ledger): money primitives (E6.3)`) and pushes, once the checks are green and the Result is filled in. For a critical-area WP, it asks you first. In comparisons, you pick the winning run.
 9. **End the session** with `/handoff`. It updates `CURRENT_STATE.md`. If something slowed you down, add one entry to the [friction log](agent/devflow/friction-log.md).
 
 ## 3. Comparing agents on a WP
@@ -118,7 +118,7 @@ git add .claude/skills .agents/skills .agent-kit.json && git commit -m "chore(ki
 Teammates don't run this: they get the new copies with `git pull`.
 
 ## 5. Rules worth remembering
-- Agents never push, merge, deploy or delete data. You do.
+- Agents may commit, merge and push. Critical-area WPs (ledger, auth, order-engine fills) merge only after you say OK. Deploying, deleting data and force-pushing stay yours.
 - One WP, one folder. A change to `contracts/` is its own WP.
 - Money is never a float, anywhere.
 - Don't edit `.claude/skills/` or `.agents/skills/` by hand: change the kit, then refresh.

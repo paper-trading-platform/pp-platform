@@ -50,7 +50,7 @@ The unit of work is the **work package (WP)**: one task, one folder, one PR, wit
 2. **Base.** All of the WP's dependencies are merged. Then `main` is tagged `wp/<ID>-base`.
 3. **Build.** On branch `wp/<ID>-<slug>`, or `wp/<ID>-run-<agent>-<n>` when comparing agents. Every run uses its own branch or worktree.
 4. **Check.** The acceptance checks, the hidden checks, build and lint, and the "outside the folder" diff. Critical areas also get a fresh-context review.
-5. **Merge.** The owner merges the chosen run into `main` once CI is green. No human approval is required ([ADR-005](agent/decisions/ADR-005-trunk-branching.md)). Agents never merge or push on their own.
+5. **Merge.** The agent (or a person) squash-merges the WP into `main` and pushes, once the checks are green and the Result is filled in. No approval is required, except that **critical-area WPs merge only with the owner's OK** ([ADR-013](agent/decisions/ADR-013-agents-commit-merge-push.md)). In comparisons, the owner picks the winning run.
 6. **Record.** The WP spec gets a short "Result" section: what was built, the evidence, and any deviations. The comparison record is filled in when runs were compared. Living docs (`docs/agent/`) are updated in the same PR.
 
 **The loop.** Every WP runs ECC's core loop, **Plan → Test → Implement → Review → Verify → Remember → Improve**, mapped onto the steps above. Plan is the spec. Test means failing tests first. Implement stays inside the folder. Review is fresh-context. Verify means the checks. Remember means the docs and `CURRENT_STATE.md`. Improve means §7. The step-by-step mapping is in [working modes](agent/devflow/working-modes.md#the-loop).
@@ -74,7 +74,8 @@ The stopping rules in §5 hold in both modes. Optional per-person tools that cha
   - the spec turns out wrong;
   - a contract, an accepted ADR or a critical area would have to change beyond the spec;
   - a new dependency has a non-permissive license;
-  - the next step is outward-facing (push, deploy, publishing, deleting data).
+  - a critical-area WP is ready to merge (merge on the owner's OK);
+  - the next step is outward-facing beyond commit, merge and push: deploying, publishing, deleting data, force-pushing or rewriting `main`, deleting remote branches or tags.
 - **Never:** invent requirement text (the requirements document is not in the repo yet: [requirements](requirements/README.md)), weaken or skip a test to get green, put secrets in code or logs, or edit agent-kit or ECC from a project session.
 - **End of session:** update `CURRENT_STATE.md`, and add any friction to the [friction log](agent/devflow/friction-log.md) (section 7).
 - **Tools:** Claude Code, Cursor and Codex CLI all read `AGENTS.md`. Agent-kit skills are copied in from the owner's kit branch, so every teammate runs the same version: `.claude/skills/` for Claude Code, and `.agents/skills/` for Codex CLI. Cursor reads both. How to install and refresh the copies: [context.md](agent/context.md#agent-tooling).
@@ -108,5 +109,6 @@ Agents and people watch how the work goes as well as what gets built. Improving 
 Only the owner amends this document. An amendment edits the text and adds one line below with the date and the reason. A change that reverses a decision also gets an ADR.
 
 - 2026-11-03: adopted.
+- 2026-11-04: agents may commit, merge and push; critical-area merges need the owner's OK (ADR-013, superseding ADR-005 on this point).
 - 2026-11-04: ADR-008 accepted by the owner.
 - 2026-11-04: added ECC's loop, build modes (ADR-009), ponytail as an optional tool, continuous-learning-v2 as the planned automation of §7, kit copies for Codex, and the read-model exception (ADR-008).

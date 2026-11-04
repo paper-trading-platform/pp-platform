@@ -9,7 +9,7 @@ Why here and not in `docs/agent/changes/`: WPs are keyed by roadmap ID, not by d
 1. **Draft.** Copy the template. Seed it from the roadmap row ([build-roadmap.md](../roadmap/build-roadmap.md)). Turn "Done when" into commands.
 2. **Ready.** Inputs are merged, the checks are concrete, and the hidden checks exist outside the repo. Tag `main` as `wp/<ID>-base`.
 3. **In progress.** The agent works on `wp/<ID>-<slug>`, or `wp/<ID>-run-<agent>-<n>` for comparisons.
-4. **Done.** The owner merges and fills in the Result section. The status line in [the roadmap hub](../agent/ROADMAP.md) moves.
+4. **Done.** The agent fills in the Result section, squash-merges and pushes. A critical-area WP is merged only on the owner's OK ([ADR-013](../agent/decisions/ADR-013-agents-commit-merge-push.md)). The status line in [the roadmap hub](../agent/ROADMAP.md) moves.
 
 A spec is not rewritten after Done. Follow-up work becomes a new WP, or a bug with a regression test.
 

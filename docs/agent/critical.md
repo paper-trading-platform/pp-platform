@@ -12,6 +12,7 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
   - never the tiny lane: always a WP spec with its pitfalls filled in;
   - test first; the break-it check is mandatory for the guarding tests;
   - a fresh-context review before merge, with findings recorded in the WP Result;
+  - merged only with the owner's OK ([ADR-013](decisions/ADR-013-agents-commit-merge-push.md));
   - a change to the overspend guard needs an ADR (E6.12 records the first choice).
 - Tests that guard it: none yet (to be written in E6.3, E6.4, E6.9, E6.10, E6.12, E7.5 and E16.1).
 - Confirmed by the owner: 2026-11-03 (stated in the build roadmap)
@@ -24,7 +25,8 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Extra rules for changes:
   - never the tiny lane;
   - negative tests for every forbidden action; the break-it check is mandatory;
-  - a fresh-context security review before merge.
+  - a fresh-context security review before merge;
+  - merged only with the owner's OK.
 - Tests that guard it: none yet (to be written in E1.2 to E1.6, E5.1, E6.7 and E12.2).
 - Confirmed by the owner: 2026-11-03 (stated in the build roadmap)
 
@@ -36,7 +38,8 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Extra rules for changes:
   - never the tiny lane;
   - the break-it check is mandatory for the guarding tests;
-  - a fresh-context review before merge.
+  - a fresh-context review before merge;
+  - merged only with the owner's OK.
 - Tests that guard it: none yet (to be written in E7.3, E7.4 and E7.5).
 - Confirmed by the owner: 2026-11-04, scoped to E7.3 to E7.5
 
