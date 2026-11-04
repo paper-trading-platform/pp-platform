@@ -25,7 +25,8 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Now
 - [ ] Toolchain on every machine: .NET 10, Go, Node LTS, make ([context.md](context.md)). This blocks every build WP.
-- [ ] Spec the starter WPs into `docs/wp/`: E6.3, E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
+- [ ] Spec the starter WPs into `docs/wp/`: [E6.3](../wp/E6.3.md) done (Ready once .NET 10 is installed); next E7.1, E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
+- [ ] Baseline run of E6.3 (tag `wp/E6.3-base` first; hidden checks prepared outside the repo).
 
 ## Next
 - [ ] First dev-flow experiments: ECC continuous-learning-v2 on one person's Layer 1 sessions; ponytail off vs full on one non-critical WP ([working modes](devflow/working-modes.md)).

@@ -6,7 +6,7 @@ A .NET service that owns the money: accounts with 100,000 virtual USD, market an
 Money is always right: no negative cash, no double fill, no selling shares you don't own, no lost order event, under concurrency and retries.
 
 ## Strategy
-- **Money types first (E6.3, startable today).** Money and Quantity value objects with fixed scales, slippage in basis points, and explicit rounding, in the service's Domain folder. Property tests. No float anywhere.
+- **Money types first (E6.3, startable today; spec: [docs/wp/E6.3.md](../../docs/wp/E6.3.md)).** Price, Quantity, Money and BasisPoints, with scales and rounding from [ADR-010](../../docs/agent/decisions/ADR-010-money-representation.md): price and quantity at 8 decimals, cash in micro-USD, always rounding against the trader. They live in the service's `Domain/Money` folder, with property tests. No float anywhere.
 - **One transaction per command (E6.5).** Check the idempotency key, lock the account row, validate, take the price (Redis latest plus slippage), then write the order, fill, ledger entries, position and outbox row, all or nothing.
 - **Idempotency is a table, not a cache (E6.4).** The key is stored in the same transaction. An in-flight duplicate gets 409, a completed one replays the stored response, and a different body with the same key is rejected.
 - **Conditional state transitions (E6.9, E6.10).** `UPDATE … WHERE status='open'` plus unique fills, so a cancel racing a fill has exactly one winner and a repeated fill call changes nothing.

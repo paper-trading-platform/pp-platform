@@ -19,6 +19,7 @@
 | Idempotency key | A client-chosen key on `POST /orders`; a retry with the same key replays the stored result instead of placing a second order | E6.4 |
 | Instinct | In ECC continuous-learning-v2: one learned behaviour (trigger, action, confidence 0.3 to 0.9, evidence), recorded from observed sessions and later promoted into a skill or rule | [devflow/ecc-backlog.md](devflow/ecc-backlog.md) |
 | Layer | One of six build stages (0 to 5), each ending in something runnable | [ROADMAP.md](ROADMAP.md) |
+| Micro-USD | The ledger's cash unit: 0.000001 USD, stored as a `long`; prices and quantities use 8 decimals | [ADR-010](decisions/ADR-010-money-representation.md) |
 | Outbox | A table written in the same transaction as an order change; a relay publishes its rows to Kafka afterwards, so a crash never loses an event | E6.6 |
 | Paper trading | Trading with virtual money against real prices; nothing reaches a real market | [product.md](product.md) |
 | ponytail | An optional, per-person agent plugin that makes the agent write the smallest complete change; levels lite, full and ultra, or off | [devflow/working-modes.md](devflow/working-modes.md) |

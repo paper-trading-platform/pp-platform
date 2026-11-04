@@ -31,7 +31,7 @@ Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0
 
 ## Folder rules
 - No code that another folder imports. Generators run in the consuming folder.
-- Money and quantity are integers with an explicit scale in every schema. Times are UTC, and ticks use microseconds.
+- Money and quantity are integers with an explicit scale in every schema: price and quantity at scale 8, cash in micro-USD at scale 6 ([ADR-010](../docs/agent/decisions/ADR-010-money-representation.md)). Times are UTC, and ticks use microseconds.
 - Every event schema names its Kafka key (symbol or account id) and the partition count.
 - Linters are permissive-licensed CLI tools, chosen in E0.3 and E0.5.
 

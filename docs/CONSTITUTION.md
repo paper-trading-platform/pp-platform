@@ -17,7 +17,7 @@ When goals conflict, the higher one wins. A comparison experiment never blocks a
 Each principle is concrete enough to point at a violation.
 
 1. **Main is always runnable.** `make up` and `make test` work on `main` at every commit. A WP that breaks main is reverted before anything else is merged.
-2. **Money is never a float.** Prices, quantities and cash are integers in fixed scales or `NUMERIC`. No `float`, `double` or `float64` in any money path, in any language. The scales are defined in the contracts (E0.2) and the money primitives (E6.3).
+2. **Money is never a float.** Prices, quantities and cash are integers in fixed scales or `NUMERIC`. No `float`, `double` or `float64` in any money path, in any language. The scales are price and quantity at 8 decimals and cash in micro-USD, always rounding against the trader ([ADR-010](agent/decisions/ADR-010-money-representation.md)). The contracts (E0.2, E0.5) and the money primitives (E6.3) implement them.
 3. **Contracts first.** `contracts/` (OpenAPI, JSON Schema, the tick format) is frozen before services are built against it. A contract change is its own WP and its own PR. Services never share code; they share contracts ([ADR-003](agent/decisions/ADR-003-no-shared-code.md)).
 4. **One WP, one folder.** A WP edits only its own folder. Anything outside is read-only for that WP. "Files changed outside the WP's folder" is measured and should be 0.
 5. **Every consumer tolerates redelivery.** Delivery is at-least-once. Every Kafka consumer, HTTP retry and fill call is idempotent (unique keys, `ON CONFLICT DO NOTHING`, conditional updates). A test proves it.
