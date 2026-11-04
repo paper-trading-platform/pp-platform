@@ -11,7 +11,10 @@ INVALID_CASES := \
 	manifest-row-count \
 	missing-file
 
-.PHONY: test lint
+.PHONY: test lint generate-samples
+
+generate-samples:
+	@node ticks/generate-samples.mjs
 
 test:
 	@node ticks/validate.mjs ticks/samples/valid

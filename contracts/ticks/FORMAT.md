@@ -59,3 +59,15 @@ node ticks/validate.mjs ticks/samples/valid
 ```
 
 The validator streams each gzip file line by line and returns `OK <n rows>` on success. On failure it writes one or more `<file>:<line>: <reason>` lines and exits with status 1.
+
+## Sample fixtures
+
+The committed fixtures are synthetic and deterministic; they do not come from Binance or another external source. [`generate-samples.mjs`](generate-samples.mjs) creates the valid dataset (two symbols, two UTC days, twenty rows per file), calculates each compressed file's SHA-256, then copies and changes one condition for each invalid dataset.
+
+Regenerate them from `contracts/` with:
+
+```bash
+make generate-samples
+```
+
+The generator sets all timestamps, prices, quantities, sides and the seed in source. It regenerates manifest metadata after CSV mutations, except where the test deliberately makes manifest metadata invalid.
