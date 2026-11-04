@@ -58,3 +58,4 @@ Each service will document its variables in its own `.env.example` (created by i
 
 ## Gotchas
 - On Windows, the agent's Git Bash may not see tools that PowerShell sees, and the reverse. If a command is "not found", check the other shell and the full path before concluding that it is missing.
+- A `make.exe` installed through WinGet's Links directory may be available in PowerShell but absent from an already-open Git Bash session. Restart Git Bash after installation, or add the installation directory to its `PATH` for that session before running root targets.

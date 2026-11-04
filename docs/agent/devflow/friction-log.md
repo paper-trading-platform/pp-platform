@@ -13,6 +13,14 @@ Format:
 - Status: open
 ```
 
+### 2026-11-04 WP Result and one-folder scope conflict
+- Symptom: E0.1's code scope was the repository root, while its required Result and session state live in `docs/`. Combining those files in the implementation commit failed the WP's outside-scope acceptance check.
+- Evidence: the original combined commit `e202387` had to be split into `cdd7f02` (root implementation), `d0f9cda` (WP Result) and `91f68f9` (state).
+- Proposed fix: state explicitly in the WP template whether Result and handoff documentation are exempt from the domain diff, or require them as separately scoped documentation commits.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
 ### 2026-11-04 Cursor lists every kit skill twice
 - Symptom: with `--tools claude,codex`, Cursor loads the same skills from both `.claude/skills/` and `.agents/skills/`.
 - Evidence: Cursor's skills docs list both folders; the repo has both since 2026-11-04. Not yet seen in a real Cursor session (**unverified**).

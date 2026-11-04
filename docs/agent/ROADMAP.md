@@ -12,7 +12,7 @@ The short version, for the owner and for agents. Each line links to where the de
 ## Layers
 | Layer | You can run | Epics, with folder links | Status |
 |---|---|---|---|
-| 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | skeleton in place; E0.1 partly done |
+| 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | skeleton in place; E0.1 done |
 | 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../tools/dataset-prep/AGENTS.md), E2 [ingestion](../../services/ingestion/AGENTS.md), E3 [tick-writer](../../services/tick-writer/AGENTS.md), E4 [market-data-api](../../services/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
 | 2 Live and personal | register, log in, live watchlist | E1 [auth](../../services/auth/AGENTS.md), E12 [gateway](../../services/gateway/AGENTS.md), E5 [stream-gateway](../../services/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
 | **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../services/ledger/AGENTS.md), E11.7, E11.9 | not started |
@@ -24,8 +24,8 @@ The short version, for the owner and for agents. Each line links to where the de
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 
 ## Now
-- [ ] Toolchain on every machine: .NET 10, Go, Node LTS, make ([context.md](context.md)). This blocks every build WP.
-- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run order: E0.1 and E0.7, then E0.2, E0.3 and E0.5 in parallel, then E0.4, E0.6 and E0.8.
+- [ ] Toolchain on every machine: Go remains missing on the owner's machine; it blocks the Go WPs. .NET 10, Node LTS and make are available ([context.md](context.md)).
+- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md) is Done; [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.2, E0.7 and E6.3 next; E0.3 and E0.5 follow E0.2.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
@@ -40,6 +40,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] E0.1 repo skeleton: root Make targets, tool check and README; acceptance and hidden checks passed: 2026-11-04
 - [x] Layer 0 specs, [ADR-011](decisions/ADR-011-dev-stack-services.md) (Valkey, SeaweedFS, TimescaleDB TSL accepted), [ADR-012](decisions/ADR-012-contract-conventions.md) (decimal strings, JSON events, CSV.gz, account id = user id), the [user guide](../USER-GUIDE.md): 2026-11-04
 - [x] Setup review: ECC loop and build modes ([ADR-009](decisions/ADR-009-build-modes.md)), continuous-learning-v2 and ponytail documented, kit copies for Codex (`.agents/skills/`), read-model contradiction resolved ([ADR-008](decisions/ADR-008-published-read-models.md), accepted): 2026-11-04
 - [x] Initial setup: constitution, agent docs, ADR-001 to ADR-007, per-folder AGENTS.md and stub Makefiles, agent-kit installed from `marco/main`: 2026-11-03
