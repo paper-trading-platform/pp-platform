@@ -31,6 +31,12 @@ Open a new terminal after installing, so PATH is refreshed.
 
 Nothing else is needed. Don't run agent-kit's `install.ps1`, and don't install the ECC plugin. Both would change what agents see, and comparisons would no longer be fair.
 
+### Once per clone
+```bash
+make hooks
+```
+This turns on the repo's git hook, which refuses WP code committed directly on `main`, from any tool or agent. Docs commits and squash merges on `main` still work.
+
 ### Optional: ponytail
 Installed per person, **off by default**. Details: [working modes](agent/devflow/working-modes.md#ponytail-optional-per-person).
 
@@ -43,33 +49,22 @@ Set `PONYTAIL_DEFAULT_MODE=off`. Then switch it with `/ponytail full`, `/ponytai
 
 ## 2. The daily loop
 
-Every WP follows **Plan → Test → Implement → Review → Verify → Remember → Improve** ([constitution §4](CONSTITUTION.md#4-how-work-flows)). In practice:
+Every WP follows **Plan → Test → Implement → Review → Verify → Remember → Improve** ([constitution §4](CONSTITUTION.md#4-how-work-flows)). You don't type that workflow: the project's **`wp` skill** runs it.
 
-1. **Start a session** with `/resume` (Claude Code and Cursor) or `$resume` (Codex). It reads `docs/agent/CURRENT_STATE.md` and tells you where things stand. `/next` says what to run next.
-2. **Pick a WP.** Ready specs are in [docs/wp/](wp/README.md), and the order is in the [roadmap hub](agent/ROADMAP.md).
-   - **No spec yet?** Ask: "Write the WP spec for E3.1 into `docs/wp/E3.1.md` from the template." The agent asks you about the gaps. You decide.
-3. **Freeze the base.** Once the WP's inputs are merged:
-   ```bash
-   git switch main && git pull
-   git tag wp/E6.3-base
-   ```
-4. **Build** on a branch, in a fresh session, with the standard prompt:
-   ```bash
-   git switch -c wp/E6.3-money
-   ```
-   > Implement the work package in `docs/wp/E6.3.md`. Work only inside its domain folder. When you are done, run its acceptance checks and report the results.
+| You type (Claude Code, Cursor) | In Codex | What happens |
+|---|---|---|
+| `/wp` | `$wp` | proposes the next Ready WP whose inputs are merged; you say yes |
+| `/wp E0.3` | `$wp E0.3` | the whole WP: preflight, then branch from `wp/E0.3-base`, build in the spec's build mode, run the checks (shown to you), fill in the Result, squash-merge, update the state |
+| `/wp E0.2 closeout` | `$wp E0.2 closeout` | the work landed without the flow: it runs the checks, fills in the Result and updates the state, without rewriting `main` |
+| `/wp E6.3 run codex` | `$wp E6.3 run codex` | a comparison run: its own run branch, a run record, no merge (you pick the winner) |
 
-   The spec's **build mode** decides how the agent behaves:
-   - **clarify-first:** it asks you before coding.
-   - **autonomous-TDD:** it writes failing tests first, doesn't stop to ask, and records its assumptions.
-5. **Verify** yourself:
-   - run the acceptance-check commands from the spec;
-   - copy your hidden checks in from `../pp-trade-hidden/E6.3/` and run them;
-   - confirm `git diff --name-only wp/E6.3-base` lists only the WP's folder.
-6. **Review.** For critical areas (ledger, auth, order-engine fills), start a **fresh** session and ask: "Review the diff of `wp/E6.3-money` against `wp/E6.3-base` using `docs/wp/E6.3.md` and `services/ledger/AGENTS.md`. List findings by severity." Fix what matters.
-7. **Record** the spec's Result section: checks, break-it check, review, deviations, assumptions.
-8. **Merge.** The agent squash-merges into `main` (`feat(ledger): money primitives (E6.3)`) and pushes, once the checks are green and the Result is filled in. For a critical-area WP, it asks you first. In comparisons, you pick the winning run.
-9. **End the session** with `/handoff`. It updates `CURRENT_STATE.md`. If something slowed you down, add one entry to the [friction log](agent/devflow/friction-log.md).
+Where you still come in:
+- **clarify-first WPs:** the agent lists its questions before coding; you answer.
+- **critical-area WPs** (ledger, auth, order-engine fills): it stops before merging and asks for your OK.
+- **hidden checks:** copy them in from `../pp-trade-hidden/<ID>/` and run them, then replace "pending" in the Result with the real result.
+- **no spec yet:** `/wp` offers to write it from the template, and you answer its questions.
+
+Around it: start a session with `/resume` and end it with `/handoff`. If something slowed you down, the agent adds a [friction log](agent/devflow/friction-log.md) entry.
 
 ## 3. Comparing agents on a WP
 Full protocol: [agent-comparison.md](agent/devflow/agent-comparison.md). The short version:
@@ -77,7 +72,7 @@ Full protocol: [agent-comparison.md](agent/devflow/agent-comparison.md). The sho
 git worktree add .worktrees/E6.3-claude-1 -b wp/E6.3-run-claude-1 wp/E6.3-base
 git worktree add .worktrees/E6.3-codex-1  -b wp/E6.3-run-codex-1  wp/E6.3-base
 ```
-- Open each worktree in its own tool, with the same first prompt.
+- Open each worktree in its own tool, and give each the same command: `/wp E6.3 run claude` or `$wp E6.3 run codex`.
 - Change **one** variable per experiment: the agent, the build mode, the ponytail level, the model, or the effort.
 - Count every message you send after the first prompt.
 - Record one run file per run in `docs/agent/devflow/runs/E6.3/`.
@@ -94,12 +89,15 @@ git worktree add .worktrees/E6.3-codex-1  -b wp/E6.3-run-codex-1  wp/E6.3-base
 | `make up` / `make down` | starts or stops the dev stack (real from E0.4) |
 | `make test` / `make lint` | every folder's tests or linters |
 | `make -C services/ledger test` | one folder only |
-| `make docs` | checks the docs (E0.1; until then: `node .claude/skills/project-docs/scripts/check-docs.mjs .`) |
+| `make docs` | checks the docs |
+| `make hooks` | turns on the git hook (once per clone) |
+| `make sync-skills` | after editing a project skill in `.claude/skills/`, copies it to `.agents/skills/` for Codex |
 
 **Kit skills.** Type `/name` in Claude Code and Cursor, or `$name` in Codex:
 
 | Skill | Use it when |
 |---|---|
+| `wp` | **the main one:** runs a work package end to end (`/wp`, `/wp <ID>`, `/wp <ID> closeout`, `/wp <ID> run <agent>`) |
 | `resume` / `handoff` | starting / ending a session |
 | `next` | you're unsure what to do next |
 | `feature-spec` | turning a roadmap row into `docs/wp/<ID>.md` |

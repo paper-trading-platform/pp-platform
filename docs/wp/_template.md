@@ -33,7 +33,7 @@ Build mode: <clarify-first | autonomous-TDD> (default by type and risk: docs/age
 - Money is never a float.
 - Consumers tolerate redelivery.
 - No secrets in code or logs.
-- Stay inside the domain folder; the diff outside it must be empty.
+- Stay inside the domain folder. The diff outside it may contain only this spec, `docs/agent/CURRENT_STATE.md`, `docs/agent/ROADMAP.md` and `docs/agent/devflow/friction-log.md`.
 - <stack rules that matter here: link docs/agent/conventions/<stack>.md sections>
 
 ## Pitfalls from the design

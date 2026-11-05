@@ -3,7 +3,7 @@
 
 FOLDERS := contracts deploy tools/dataset-prep services/ingestion services/tick-writer services/stream-gateway services/order-engine services/auth services/gateway services/market-data-api services/ledger services/leaderboard services/ml web/dashboard tools/e2e-smoke
 
-.PHONY: help up down test lint docs check-tools $(FOLDERS)
+.PHONY: help up down test lint docs check-tools hooks sync-skills $(FOLDERS)
 
 help:
 	@printf '%s\n' 'Paper-trading platform root targets:'
@@ -14,6 +14,8 @@ help:
 	@printf '%-14s %s\n' 'test' 'Run tests in every project folder.'
 	@printf '%-14s %s\n' 'lint' 'Run lint checks in every project folder.'
 	@printf '%-14s %s\n' 'docs' 'Check project documentation links and structure.'
+	@printf '%-14s %s\n' 'hooks' 'Enable the repo git hooks once per clone (no WP code on main).'
+	@printf '%-14s %s\n' 'sync-skills' 'Copy project skills from .claude/skills to .agents/skills (Codex).'
 
 up:
 	@$(MAKE) --no-print-directory -C deploy up
@@ -65,3 +67,13 @@ lint:
 			exit 1; \
 		fi; \
 	done
+
+hooks:
+	@git config core.hooksPath .githooks
+	@printf '%s\n' 'git hooks enabled (core.hooksPath=.githooks)'
+
+# Project skills (not from agent-kit): .claude/skills is the source, .agents/skills the copy for Codex.
+PROJECT_SKILLS := wp
+
+sync-skills:
+	@set -e; for s in $(PROJECT_SKILLS); do rm -rf .agents/skills/$$s; mkdir -p .agents/skills; cp -R .claude/skills/$$s .agents/skills/$$s; printf 'synced %s\n' "$$s"; done

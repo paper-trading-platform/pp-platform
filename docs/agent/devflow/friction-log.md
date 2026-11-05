@@ -13,6 +13,14 @@ Format:
 - Status: open
 ```
 
+### 2026-11-05 Project skills need a manual copy for Codex
+- Symptom: the project skill `wp` lives in `.claude/skills/wp/`; Codex needs a copy in `.agents/skills/wp/`, kept in sync with `make sync-skills`.
+- Evidence: this repo; agent-kit's `kit.mjs` only installs kit skills (it leaves foreign folders alone, which was checked by reinstalling).
+- Proposed fix: let `kit.mjs install` also copy a project's own skills (for example from `.claude/skills/` folders not in the manifest) to the other tool folders.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
 ### 2026-11-05 E0.2 implemented directly on main, Result not filled
 - Symptom: E0.2 was committed directly on `main` without a WP branch, and its Result, state and roadmap were left stale.
 - Evidence: `bf96a75` and `f3672a9` on `main`; `docs/wp/E0.2.md` still said Ready with an empty Result section.
@@ -22,7 +30,7 @@ Format:
 - Tool: Cursor
 - Model: GPT-5.6 Terra
 - Cause: the WP checklist was not in `AGENTS.md`.
-- Status: open
+- Status: done (2026-11-05): the checklist is in `AGENTS.md`; the project skill `wp` runs it (`/wp <ID>`); the pre-commit hook (`make hooks`) refuses WP code on `main`. Tested in a throwaway clone: code on main is blocked; docs on main, code on a branch, and squash merges are allowed.
 
 ### 2026-11-04 WP Result and one-folder scope conflict
 - Symptom: E0.1's code scope was the repository root, while its required Result and session state live in `docs/`. Combining those files in the implementation commit failed the WP's outside-scope acceptance check.
@@ -30,7 +38,7 @@ Format:
 - Proposed fix: state explicitly in the WP template whether Result and handoff documentation are exempt from the domain diff, or require them as separately scoped documentation commits.
 - Candidate source: new
 - Scope: project-only
-- Status: open
+- Status: done (2026-11-05): the WP template and the `wp` skill allow exactly four files outside the domain folder (the WP's own spec, `CURRENT_STATE.md`, `ROADMAP.md`, the friction log). Older specs' diff commands are read with that rule.
 
 ### 2026-11-04 Cursor lists every kit skill twice
 - Symptom: with `--tools claude,codex`, Cursor loads the same skills from both `.claude/skills/` and `.agents/skills/`.

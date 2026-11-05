@@ -1,0 +1,21 @@
+#!/bin/sh
+# pp-trade: WP code is never committed directly on main (AGENTS.md "WP checklist", ADR-013).
+# Allowed on main: squash or regular merge commits, and commits touching only docs and agent config.
+# Enable once per clone: make hooks   (sets core.hooksPath=.githooks)
+
+branch=$(git symbolic-ref --short -q HEAD)
+[ "$branch" = "main" ] || exit 0
+
+git_dir=$(git rev-parse --git-dir)
+# git merge --squash writes SQUASH_MSG; a normal merge writes MERGE_HEAD.
+[ -f "$git_dir/SQUASH_MSG" ] && exit 0
+[ -f "$git_dir/MERGE_HEAD" ] && exit 0
+
+blocked=$(git diff --cached --name-only | grep -E '^(contracts|deploy|services|tools|web)/|^Makefile$' || true)
+[ -z "$blocked" ] && exit 0
+
+echo "pre-commit: refusing to commit WP code directly on main:" >&2
+echo "$blocked" | sed 's/^/  /' >&2
+echo "Use a WP branch:  git switch -c wp/<ID>-<slug> wp/<ID>-base   (or /wp <ID>)" >&2
+echo "Then squash-merge it into main (see AGENTS.md, WP checklist)." >&2
+exit 1
