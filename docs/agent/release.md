@@ -4,6 +4,7 @@
 There is no deployed environment. "Release" means merging a WP into `main` and keeping `main` runnable. A layer milestone is a tag on `main`.
 
 ## Branches and PRs
+- Hosting: GitHub organization paper-trading-platform, five private repos, team core (write). See [context.md](context.md#github).
 - Five repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)), each trunk-based ([ADR-005](decisions/ADR-005-trunk-branching.md)): `main` is the only long-lived branch in each, and always runnable. A WP's branch, tags and merge live in the repo that owns its folder. Its spec, Result and the state docs live in the umbrella.
 - WP branches: `wp/<ID>-<slug>` (for example `wp/E6.3-money`). Comparison runs: `wp/<ID>-run-<agent>-<n>` (for example `wp/E6.3-run-codex-1`). Only the picked run merges. The others are kept until the comparison record is written, then deleted locally.
 - Base tags: `wp/<ID>-base` on `main` of the WP's repo once the inputs are merged. The umbrella gets the same tag on a commit that updates `repos.lock.json` (`make lock`), so the whole system at that point can be restored (`make checkout-lock`). Layer tags `layer-<n>` work the same way. Contract releases are umbrella git tags named contracts/vX.Y.Z.

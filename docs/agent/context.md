@@ -54,6 +54,21 @@ Teammates don't need the kit checkout unless they refresh the copies. The kit's 
 
 **Optional per-person tools** (not committed, off by default): ponytail ([working-modes.md](devflow/working-modes.md#ponytail-optional-per-person)).
 
+## GitHub
+- The five repos live in the organization **paper-trading-platform** (Free plan), all private: pp-platform, pp-market-data, pp-trading, pp-identity-edge, pp-web. They moved there from the owner's account on 2026-11-05; the old URLs redirect. Checked with `gh repo list paper-trading-platform`.
+- Team **core** has write access to all five. The owner is an organization admin. Invite teammates in the organization settings, then add them to core: `gh api -X PUT orgs/paper-trading-platform/teams/core/memberships/<user> -f role=member`.
+- Free plan limit: branch protection and rulesets don't apply to private repos. The local pre-commit hook (`make hooks`) is the guard.
+
+**Project-scoped token for agents (recommended).** Don't let agents use your account-wide `gh auth login` token or SSH key: they reach every repo you can. Instead, each person creates a **fine-grained personal access token** in the browser (Settings → Developer settings → Fine-grained tokens) with:
+- resource owner: paper-trading-platform;
+- repositories: only the five pp-* repos;
+- permissions: Contents read and write, Pull requests read and write, Workflows read and write (needed for CI files in E0.6), Metadata read;
+- an expiry, for example 90 days.
+
+Give it to tools for this project only, never in a committed file. `gh`, and git over HTTPS through gh's credential helper, read `GH_TOKEN` from the environment:
+- Claude Code: in the gitignored `.claude/settings.local.json`, add `"env": { "GH_TOKEN": "<token>" }`.
+- Codex and Cursor: export `GH_TOKEN` in the terminal session (or with a gitignored, per-folder env tool) before starting the agent.
+
 ## Configuration
 Each service will document its variables in its own `.env.example` (created by its first WP). Real values live in untracked `.env` files on each machine. Never write values here.
 

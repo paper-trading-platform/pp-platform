@@ -24,7 +24,6 @@ The short version, for the owner and for agents. Each line links to where the de
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 
 ## Now
-- [ ] Move the five repos (pushed under github.com/markulT on 2026-11-05) into the organization paper-trading-platform, with a team (write) and teammate oleksiizv. First the owner creates the organization and runs `gh auth refresh -h github.com -s admin:org`.
 - [ ] Toolchain on every machine: Go remains missing on the owner's machine; it blocks the Go WPs. .NET 10, Node LTS and make are available ([context.md](context.md)).
 - [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md) and [E0.9](../wp/E0.9.md) are Done; [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.5, E0.7 and E6.3 next; E0.4 follows E0.3's merge.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
@@ -42,6 +41,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] GitHub: five private repos moved into the organization paper-trading-platform; team core (write); remotes and repos.json updated: 2026-11-05
 - [x] Repo split ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): pp-platform umbrella plus pp-market-data, pp-trading, pp-identity-edge and pp-web as local repos inside it; `repos.json`, `scripts/repos.mjs`, `make clone, pull, status, lock, checkout-lock, hooks`; per-repo hooks; `/wp` is multi-repo; contracts tagged contracts/v0.1.0 (git tag): 2026-11-05
 - [x] E0.1 repo skeleton: root Make targets, tool check and README; acceptance and hidden checks passed: 2026-11-04
 - [x] E0.2 tick file format: format and manifest schema, streaming validator, deterministic valid and invalid fixtures; acceptance 4/4 passed, hidden 0/2 pending owner run: 2026-11-05
