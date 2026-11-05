@@ -13,6 +13,16 @@ Format:
 - Status: open
 ```
 
+### 2026-11-05 WP acceptance commands need an explicit Git Bash runner on Windows
+- Symptom: the E0.3 acceptance commands use POSIX `grep` and `&&`; Cursor's configured PowerShell shell rejected or could not find them.
+- Evidence: E0.3 required `grep -n "OrderOpened" -A30 events/schemas/*order*`; it passed only when run through `C:\Program Files\Git\bin\bash.exe`.
+- Proposed fix: WP specs should say "run from Git Bash" for acceptance commands that use POSIX syntax, or give a PowerShell equivalent.
+- Candidate source: new
+- Scope: project-only
+- Tool: Cursor
+- Model: GPT-5.6 Terra
+- Status: open
+
 ### 2026-11-05 Project skills need a manual copy for Codex
 - Symptom: the project skill `wp` lives in `.claude/skills/wp/`; Codex needs a copy in `.agents/skills/wp/`, kept in sync with `make sync-skills`.
 - Evidence: this repo; agent-kit's `kit.mjs` only installs kit skills (it leaves foreign folders alone, which was checked by reinstalling).
