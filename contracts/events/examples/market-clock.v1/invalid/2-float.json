@@ -1,0 +1,11 @@
+{
+  "eventId": "a1dd3a28-8c9b-4c8c-8e5b-07b900353111",
+  "type": "MarketClock",
+  "version": 1.5,
+  "occurredAt": "2026-01-02T03:05:05Z",
+  "payload": {
+    "simTsUs": 1767323105000000,
+    "speed": 100,
+    "state": "paused"
+  }
+}

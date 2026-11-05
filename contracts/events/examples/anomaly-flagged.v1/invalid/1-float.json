@@ -1,0 +1,12 @@
+{
+  "eventId": "0e4d8fc8-3f37-4d39-b55e-1605df1da302",
+  "type": "AnomalyFlagged",
+  "version": 1.5,
+  "occurredAt": "2026-01-02T03:04:05Z",
+  "payload": {
+    "symbol": "BTCUSDT",
+    "minuteStartTsUs": 1767323040000000,
+    "zScore": "3.2500",
+    "windowMinutes": 5
+  }
+}

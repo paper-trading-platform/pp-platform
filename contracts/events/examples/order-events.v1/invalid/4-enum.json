@@ -1,0 +1,15 @@
+{
+  "eventId": "0138860d-9560-4dc9-a228-ee892d3b5cea",
+  "type": "OrderRejected",
+  "version": 1,
+  "occurredAt": "2026-01-02T03:04:08Z",
+  "payload": {
+    "orderId": "a1dd3a28-8c9b-4c8c-8e5b-07b900353111",
+    "accountId": "c3d9d880-14e7-48e0-8b4e-5314ce2c2bc3",
+    "symbol": "BTCUSDT",
+    "side": "hold",
+    "orderType": "market",
+    "sequence": 4,
+    "reason": "INSUFFICIENT_FUNDS"
+  }
+}

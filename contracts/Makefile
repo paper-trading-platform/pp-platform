@@ -38,6 +38,8 @@ test:
 		fi; \
 	done; \
 	echo "all invalid tick datasets rejected"
+	@node events/validate.mjs
 
 lint:
 	@node --check ticks/validate.mjs
+	@node --check events/validate.mjs

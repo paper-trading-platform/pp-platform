@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pp-trade.local/contracts/events/schemas/market-clock.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+    },
+    "type": {
+      "const": "MarketClock"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "simTsUs",
+        "speed",
+        "state"
+      ],
+      "properties": {
+        "simTsUs": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/TsUs"
+        },
+        "speed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "state": {
+          "enum": [
+            "running",
+            "paused",
+            "stopped"
+          ]
+        }
+      }
+    }
+  }
+}

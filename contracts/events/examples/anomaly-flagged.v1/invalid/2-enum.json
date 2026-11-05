@@ -1,0 +1,12 @@
+{
+  "eventId": "a1dd3a28-8c9b-4c8c-8e5b-07b900353111",
+  "type": "AnomalyFlagged",
+  "version": 0,
+  "occurredAt": "2026-01-02T03:05:05Z",
+  "payload": {
+    "symbol": "ETHUSDT",
+    "minuteStartTsUs": 1767323100000000,
+    "zScore": "-2.0000",
+    "windowMinutes": 60
+  }
+}

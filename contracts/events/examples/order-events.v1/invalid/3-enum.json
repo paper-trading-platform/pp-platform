@@ -1,0 +1,15 @@
+{
+  "eventId": "5138dd90-61ce-47ba-98f6-c68e518efe71",
+  "type": "OrderCancelled",
+  "version": 1,
+  "occurredAt": "2026-01-02T03:04:07Z",
+  "payload": {
+    "orderId": "a1dd3a28-8c9b-4c8c-8e5b-07b900353111",
+    "accountId": "c3d9d880-14e7-48e0-8b4e-5314ce2c2bc3",
+    "symbol": "BTCUSDT",
+    "side": "hold",
+    "orderType": "limit",
+    "sequence": 3,
+    "releasedCash": "650.000000"
+  }
+}

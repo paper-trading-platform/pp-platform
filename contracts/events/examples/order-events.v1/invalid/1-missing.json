@@ -1,0 +1,18 @@
+{
+  "eventId": "0e4d8fc8-3f37-4d39-b55e-1605df1da302",
+  "type": "OrderOpened",
+  "version": 1,
+  "occurredAt": "2026-01-02T03:04:05Z",
+  "payload": {
+    "accountId": "c3d9d880-14e7-48e0-8b4e-5314ce2c2bc3",
+    "symbol": "BTCUSDT",
+    "side": "buy",
+    "orderType": "limit",
+    "sequence": 1,
+    "status": "open",
+    "orderVersion": 1,
+    "limitPrice": "65000.00000000",
+    "quantity": "0.01000000",
+    "reservedCash": "650.000000"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "eventId": "bc3dcffb-6fc6-4e66-ae90-b89763b58fb3",
+  "type": "OrderFilled",
+  "version": 1,
+  "occurredAt": "2026-01-02T03:04:06Z",
+  "payload": {
+    "orderId": "a1dd3a28-8c9b-4c8c-8e5b-07b900353111",
+    "accountId": "c3d9d880-14e7-48e0-8b4e-5314ce2c2bc3",
+    "symbol": "BTCUSDT",
+    "side": "buy",
+    "orderType": "limit",
+    "sequence": 2,
+    "fillId": "a961732c-6b0c-446b-bff5-6e7fbf4d2d08",
+    "price": "64999.00000000",
+    "quantity": "0.01000000",
+    "notional": "649.990000"
+  }
+}

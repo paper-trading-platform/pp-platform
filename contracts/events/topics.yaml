@@ -1,0 +1,35 @@
+# Single source of truth for Kafka topic creation, services, and documentation.
+# Partitions may grow but never shrink.
+topics:
+  - name: ticks
+    key: symbol
+    partitions: 6
+    retention: 7d
+    producer: ingestion
+    consumers: [tick-writer, stream-gateway, order-engine, ml]
+  - name: ticks.dlq
+    key: original key
+    partitions: 1
+    retention: 30d
+    producers: [ingestion, tick-writer]
+    consumers: [people]
+  - name: order-events
+    key: accountId
+    partitions: 3
+    retention: 30d
+    producer: ledger outbox relay
+    consumers: [stream-gateway, order-engine]
+  - name: anomalies
+    key: symbol
+    partitions: 1
+    retention: 7d
+    producer: ml
+    consumers: [stream-gateway]
+    availability: Extended
+  - name: market-clock
+    key: clock
+    partitions: 1
+    retention: 1d
+    producer: ingestion
+    consumers: [leaderboard]
+    availability: Extended

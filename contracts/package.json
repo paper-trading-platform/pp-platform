@@ -1,0 +1,13 @@
+{
+  "name": "@pp-trade/contracts",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "test": "make test",
+    "lint": "make lint"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1"
+  }
+}

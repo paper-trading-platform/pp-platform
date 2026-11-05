@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pp-trade.local/contracts/events/schemas/order-events.v1.schema.json",
+  "oneOf": [
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "type",
+        "version",
+        "occurredAt",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "type": {
+          "const": "OrderOpened"
+        },
+        "version": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "orderId",
+                "accountId",
+                "symbol",
+                "side",
+                "orderType",
+                "sequence",
+                "status",
+                "orderVersion",
+                "limitPrice",
+                "quantity",
+                "reservedCash"
+              ],
+              "properties": {
+                "orderId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "accountId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "symbol": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+                },
+                "side": {
+                  "const": "buy"
+                },
+                "orderType": {
+                  "const": "limit"
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "const": "open"
+                },
+                "orderVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "limitPrice": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Price8"
+                },
+                "quantity": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Qty8"
+                },
+                "reservedCash": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/MoneyMicro"
+                },
+                "committedQty": false
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "orderId",
+                "accountId",
+                "symbol",
+                "side",
+                "orderType",
+                "sequence",
+                "status",
+                "orderVersion",
+                "limitPrice",
+                "quantity",
+                "committedQty"
+              ],
+              "properties": {
+                "orderId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "accountId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "symbol": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+                },
+                "side": {
+                  "const": "sell"
+                },
+                "orderType": {
+                  "const": "limit"
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "const": "open"
+                },
+                "orderVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "limitPrice": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Price8"
+                },
+                "quantity": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Qty8"
+                },
+                "reservedCash": false,
+                "committedQty": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Qty8"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "type",
+        "version",
+        "occurredAt",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "type": {
+          "const": "OrderFilled"
+        },
+        "version": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orderId",
+            "accountId",
+            "symbol",
+            "side",
+            "orderType",
+            "sequence",
+            "fillId",
+            "price",
+            "quantity",
+            "notional"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+            },
+            "accountId": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+            },
+            "symbol": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+            },
+            "side": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Side"
+            },
+            "orderType": {
+              "enum": [
+                "market",
+                "limit"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fillId": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+            },
+            "price": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Price8"
+            },
+            "quantity": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Qty8"
+            },
+            "notional": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/MoneyMicro"
+            }
+          }
+        }
+      }
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "type",
+        "version",
+        "occurredAt",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "type": {
+          "const": "OrderCancelled"
+        },
+        "version": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "orderId",
+                "accountId",
+                "symbol",
+                "side",
+                "orderType",
+                "sequence",
+                "releasedCash"
+              ],
+              "properties": {
+                "orderId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "accountId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "symbol": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+                },
+                "side": {
+                  "const": "buy"
+                },
+                "orderType": {
+                  "enum": [
+                    "market",
+                    "limit"
+                  ]
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "releasedCash": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/MoneyMicro"
+                },
+                "releasedQty": false
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "orderId",
+                "accountId",
+                "symbol",
+                "side",
+                "orderType",
+                "sequence",
+                "releasedQty"
+              ],
+              "properties": {
+                "orderId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "accountId": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+                },
+                "symbol": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+                },
+                "side": {
+                  "const": "sell"
+                },
+                "orderType": {
+                  "enum": [
+                    "market",
+                    "limit"
+                  ]
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "releasedCash": false,
+                "releasedQty": {
+                  "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Qty8"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "type",
+        "version",
+        "occurredAt",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "type": {
+          "const": "OrderRejected"
+        },
+        "version": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orderId",
+            "accountId",
+            "symbol",
+            "side",
+            "orderType",
+            "sequence",
+            "reason"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+            },
+            "accountId": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+            },
+            "symbol": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+            },
+            "side": {
+              "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Side"
+            },
+            "orderType": {
+              "enum": [
+                "market",
+                "limit"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
