@@ -66,3 +66,4 @@ Each service will document its variables in its own `.env.example` (created by i
 ## Gotchas
 - On Windows, the agent's Git Bash may not see tools that PowerShell sees, and the reverse. If a command is "not found", check the other shell and the full path before concluding that it is missing.
 - A `make.exe` installed through WinGet's Links directory may be available in PowerShell but absent from an already-open Git Bash session. Restart Git Bash after installation, or add the installation directory to its `PATH` for that session before running root targets.
+- Checking out an umbrella commit from before the repo split (ADR-015, 2026-11-05) restores the old `web/dashboard/` files on top of the pp-web repo, and switching back deletes them from its working tree. Fix: `git -C web checkout -- .`. The same applies to any path the two repos share.
