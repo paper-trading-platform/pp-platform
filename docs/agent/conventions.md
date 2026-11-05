@@ -47,7 +47,7 @@ Rules that hold in every folder. Stack-specific rules: [.NET](conventions/dotnet
 | gitleaks or similar | secret scan | to decide in E0.6 | — | CI |
 
 ## Git
-- Trunk-based: `main` plus short branches `wp/<ID>-<slug>`. Comparison runs use `wp/<ID>-run-<agent>-<n>` ([ADR-005](decisions/ADR-005-trunk-branching.md)).
+- Five repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)); git commands run in the repo that owns the folder. Trunk-based in each: `main` plus short branches `wp/<ID>-<slug>`. Comparison runs use `wp/<ID>-run-<agent>-<n>` ([ADR-005](decisions/ADR-005-trunk-branching.md)).
 - Conventional commits, scoped by folder: `feat(ledger): market order flow (E6.5)`. The WP id goes in the subject or the body.
 - One WP per PR. A commit never mixes two folders, except a contract WP that also updates `docs/`.
 

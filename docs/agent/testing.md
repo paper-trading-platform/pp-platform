@@ -60,7 +60,7 @@ Comparison runs use hidden checks kept by the owner outside the repo ([devflow/a
 
 ## Planned multi-repository contract conformance
 
-[ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md) makes a versioned contracts release bundle the shared test input, not shared runtime code. When E0.10 and the service adoption WPs are implemented:
+[ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md), as amended by [ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md) (releases are umbrella git tags named contracts/vX.Y.Z), makes a versioned contracts release the shared test input, not shared runtime code. When E0.10 and the service adoption WPs are implemented:
 
 1. each service pins one immutable contract release;
 2. producer and consumer tests run against that release’s canonical fixtures;

@@ -6,7 +6,7 @@ How we compare agents, modes and models on WPs. Based on the build roadmap's pro
 1. **Freeze the base.** Merge the WP's inputs, then `git tag wp/<ID>-base`.
 2. **Same spec, same checks.** Every contender gets `docs/wp/<ID>.md` and the same first prompt (below). Hidden checks stay outside the repo.
 3. **One variable per experiment:** the agent, the mode (plan first or direct; with or without the repo instruction files; sub-agents or not), the build mode (clarify-first or autonomous-TDD, [working-modes.md](working-modes.md)), the ponytail level, the model, the effort level, or one dev-flow change from the friction log.
-4. **Isolated runs.** One worktree per run, outside the repo or in the gitignored `.worktrees/`: `git worktree add .worktrees/<ID>-<agent>-<n> -b wp/<ID>-run-<agent>-<n> wp/<ID>-base`.
+4. **Isolated runs.** One worktree per run, made in the repo that owns the WP's folder and placed **directly under the umbrella root**, so the relative paths to `contracts/` still work: `git -C trading worktree add ../wt-<ID>-<agent>-<n> -b wp/<ID>-run-<agent>-<n> wp/<ID>-base`. `/wp <ID> run <agent>` does this for you. The umbrella ignores `/wt-*/`. Agents are still opened at the umbrella root and told the run folder.
 5. **Baseline first.** The first run of every WP uses the baseline agent (Claude Code, default mode). Fix the spec ambiguities it exposes before comparing. Otherwise the comparison measures the spec, not the agent.
 6. **Repeat when it matters.** For a ★ WP used to choose between setups, run each contender at least twice. Pass^k (all runs pass) says more than one lucky pass.
 7. **Pick and merge one.** Only the picked run merges. Later WPs start from that result.

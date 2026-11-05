@@ -1,10 +1,10 @@
 # Go conventions
 
-Applies to `services/ingestion/`, `services/tick-writer/`, `services/stream-gateway/` and `services/order-engine/`. Target: current stable Go, pinned with the `go` and `toolchain` lines of each service's `go.mod`.
+Applies to `market-data/ingestion/`, `market-data/tick-writer/`, `identity-edge/stream-gateway/` and `trading/order-engine/`. Target: current stable Go, pinned with the `go` and `toolchain` lines of each service's `go.mod`.
 
 ## Layout
 ```
-services/<svc>/
+<domain>/<svc>/                 for example trading/order-engine/
   go.mod                     one module per service (no shared module: ADR-003)
   cmd/<svc>/main.go          wiring only: config, logger, dependencies, signal handling
   internal/

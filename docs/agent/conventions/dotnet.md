@@ -1,6 +1,6 @@
 # .NET conventions
 
-Applies to `services/auth/`, `services/gateway/`, `services/market-data-api/`, `services/ledger/` and `services/leaderboard/`. Decided in [ADR-002](../decisions/ADR-002-dotnet-vertical-slices.md). Target: .NET 10 (LTS), C# with nullable reference types on.
+Applies to `identity-edge/auth/`, `identity-edge/gateway/`, `market-data/market-data-api/`, `trading/ledger/` and `trading/leaderboard/`. Decided in [ADR-002](../decisions/ADR-002-dotnet-vertical-slices.md). Target: .NET 10 (LTS), C# with nullable reference types on.
 
 ## Vertical slices
 
@@ -8,7 +8,7 @@ Code is organized **by feature, not by layer**. A slice is everything one use ca
 
 Each service is laid out like this (the ledger shown as the example):
 ```
-services/ledger/
+trading/ledger/
   Ledger.slnx                      solution (or .sln if tooling needs it)
   src/Ledger.Api/
     Program.cs                     wiring only: config, DI, middleware, Map<Area>Endpoints()

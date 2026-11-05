@@ -1,6 +1,6 @@
 # Python conventions
 
-Applies to `tools/dataset-prep/` and `services/ml/`. Target: Python 3.13, with `uv` for environments and locking (`pyproject.toml` plus `uv.lock` per folder).
+Applies to `market-data/dataset-prep/` and `market-data/ml/`. Target: Python 3.13, with `uv` for environments and locking (`pyproject.toml` plus `uv.lock` per folder).
 
 ## Layout
 ```

@@ -1,9 +1,10 @@
 # Root entry points. Each folder owns its own targets; this file only fans out.
 .DEFAULT_GOAL := help
 
-FOLDERS := contracts deploy tools/dataset-prep services/ingestion services/tick-writer services/stream-gateway services/order-engine services/auth services/gateway services/market-data-api services/ledger services/leaderboard services/ml web/dashboard tools/e2e-smoke
+# Component folders: the umbrella's own plus every cloned domain repo's (repos.json, ADR-015).
+FOLDERS := $(shell node scripts/repos.mjs folders)
 
-.PHONY: help up down test lint docs check-tools hooks sync-skills $(FOLDERS)
+.PHONY: help up down test lint docs check-tools hooks sync-skills clone pull status lock checkout-lock
 
 help:
 	@printf '%s\n' 'Paper-trading platform root targets:'
@@ -14,7 +15,12 @@ help:
 	@printf '%-14s %s\n' 'test' 'Run tests in every project folder.'
 	@printf '%-14s %s\n' 'lint' 'Run lint checks in every project folder.'
 	@printf '%-14s %s\n' 'docs' 'Check project documentation links and structure.'
-	@printf '%-14s %s\n' 'hooks' 'Enable the repo git hooks once per clone (no WP code on main).'
+	@printf '%-14s %s\n' 'clone' 'Clone the domain repos listed in repos.json into their folders.'
+	@printf '%-14s %s\n' 'pull' 'Fast-forward the umbrella and every domain repo.'
+	@printf '%-14s %s\n' 'status' 'Branch and clean/dirty state of every repo.'
+	@printf '%-14s %s\n' 'lock' 'Write repos.lock.json (exact commit of every domain repo).'
+	@printf '%-14s %s\n' 'checkout-lock' 'Check out the locked commits (comparisons, e2e).'
+	@printf '%-14s %s\n' 'hooks' 'Enable the git hooks in the umbrella and every domain repo (once per clone).'
 	@printf '%-14s %s\n' 'sync-skills' 'Copy project skills from .claude/skills to .agents/skills (Codex).'
 
 up:
@@ -69,8 +75,10 @@ lint:
 	done
 
 hooks:
-	@git config core.hooksPath .githooks
-	@printf '%s\n' 'git hooks enabled (core.hooksPath=.githooks)'
+	@node scripts/repos.mjs hooks
+
+clone pull status lock checkout-lock:
+	@node scripts/repos.mjs $@
 
 # Project skills (not from agent-kit): .claude/skills is the source, .agents/skills the copy for Codex.
 PROJECT_SKILLS := wp

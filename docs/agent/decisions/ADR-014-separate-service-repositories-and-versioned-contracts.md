@@ -1,7 +1,7 @@
 # ADR-014: Separate service repositories with versioned contract releases
 <!-- agent-kit 1.7: template adr -->
 
-Status: Accepted · Date: 2026-11-05
+Status: Superseded by [ADR-015](ADR-015-domain-repos-with-umbrella.md) on repository layout (four domain repos plus an umbrella, not one per service) and on where contracts live (the umbrella, tagged). Its contract-release and conformance rules still hold. · Date: 2026-11-05
 
 ## Context
 

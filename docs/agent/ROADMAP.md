@@ -13,17 +13,18 @@ The short version, for the owner and for agents. Each line links to where the de
 | Layer | You can run | Epics, with folder links | Status |
 |---|---|---|---|
 | 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | skeleton in place; E0.1 to E0.3 done |
-| 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../tools/dataset-prep/AGENTS.md), E2 [ingestion](../../services/ingestion/AGENTS.md), E3 [tick-writer](../../services/tick-writer/AGENTS.md), E4 [market-data-api](../../services/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
-| 2 Live and personal | register, log in, live watchlist | E1 [auth](../../services/auth/AGENTS.md), E12 [gateway](../../services/gateway/AGENTS.md), E5 [stream-gateway](../../services/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
-| **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../services/ledger/AGENTS.md), E11.7, E11.9 | not started |
-| 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 [order-engine](../../services/order-engine/AGENTS.md), E11.8 | not started |
+| 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../market-data/dataset-prep/AGENTS.md), E2 [ingestion](../../market-data/ingestion/AGENTS.md), E3 [tick-writer](../../market-data/tick-writer/AGENTS.md), E4 [market-data-api](../../market-data/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
+| 2 Live and personal | register, log in, live watchlist | E1 [auth](../../identity-edge/auth/AGENTS.md), E12 [gateway](../../identity-edge/gateway/AGENTS.md), E5 [stream-gateway](../../identity-edge/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
+| **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../trading/ledger/AGENTS.md), E11.7, E11.9 | not started |
+| 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 [order-engine](../../trading/order-engine/AGENTS.md), E11.8 | not started |
 | 5 Local Kubernetes | whole app on kind | E14a [deploy](../../deploy/AGENTS.md) | not started |
 | Alongside from 3 | the graded deliverables | E15 (`docs/`) | not started |
-| Extended | only after Layer 5 | E9 [ml](../../services/ml/AGENTS.md), E13, E16, E10 [leaderboard](../../services/leaderboard/AGENTS.md), E11b, E14b | not planned |
+| Extended | only after Layer 5 | E9 [ml](../../market-data/ml/AGENTS.md), E13, E16, E10 [leaderboard](../../trading/leaderboard/AGENTS.md), E11b, E14b | not planned |
 
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 
 ## Now
+- [ ] Owner: create the four GitHub repos (pp-market-data, pp-trading, pp-identity-edge, pp-web) and pp-platform for this umbrella, add the remotes (`git -C <folder> remote add origin …`), put the URLs in `repos.json` and push.
 - [ ] Toolchain on every machine: Go remains missing on the owner's machine; it blocks the Go WPs. .NET 10, Node LTS and make are available ([context.md](context.md)).
 - [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md) and [E0.9](../wp/E0.9.md) are Done; [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.5, E0.7 and E6.3 next; E0.4 follows E0.3's merge.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
@@ -41,6 +42,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] Repo split ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): pp-platform umbrella plus pp-market-data, pp-trading, pp-identity-edge and pp-web as local repos inside it; `repos.json`, `scripts/repos.mjs`, `make clone, pull, status, lock, checkout-lock, hooks`; per-repo hooks; `/wp` is multi-repo; contracts tagged contracts/v0.1.0 (git tag): 2026-11-05
 - [x] E0.1 repo skeleton: root Make targets, tool check and README; acceptance and hidden checks passed: 2026-11-04
 - [x] E0.2 tick file format: format and manifest schema, streaming validator, deterministic valid and invalid fixtures; acceptance 4/4 passed, hidden 0/2 pending owner run: 2026-11-05
 - [x] E0.3 Kafka event schemas and read-model contracts: closed JSON Schemas, topics and fixtures, published price/bar read models; acceptance 4/4 passed, hidden 0/2 pending owner run: 2026-11-05

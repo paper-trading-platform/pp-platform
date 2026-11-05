@@ -28,3 +28,10 @@ coverage/
 
 # Agent comparison runs (worktrees live outside the repo; results are committed)
 /.worktrees/
+
+# Domain repos cloned inside the umbrella (ADR-015, make clone)
+/market-data/
+/trading/
+/identity-edge/
+/web/
+/wt-*/

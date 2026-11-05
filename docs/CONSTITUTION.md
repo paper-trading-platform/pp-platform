@@ -48,7 +48,7 @@ The unit of work is the **work package (WP)**: one task, one folder, one PR, wit
 
 1. **Spec.** Before an agent touches a WP, `docs/wp/<ID>.md` exists, made from the [WP template](wp/_template.md). It has a goal, the domain folder, inputs, out-of-scope items, acceptance checks as commands, and pitfalls. A vague spec measures the spec, not the agent, so the first run of each WP doubles as a spec review.
 2. **Base.** All of the WP's dependencies are merged. Then `main` is tagged `wp/<ID>-base`.
-3. **Build.** On branch `wp/<ID>-<slug>`, or `wp/<ID>-run-<agent>-<n>` when comparing agents. Every run uses its own branch or worktree.
+3. **Build.** In the repo that owns the WP's folder ([ADR-015](agent/decisions/ADR-015-domain-repos-with-umbrella.md)), on branch `wp/<ID>-<slug>`, or `wp/<ID>-run-<agent>-<n>` when comparing agents. Every run uses its own branch or worktree.
 4. **Check.** The acceptance checks, the hidden checks, build and lint, and the "outside the folder" diff. Critical areas also get a fresh-context review.
 5. **Merge.** The agent (or a person) squash-merges the WP into `main` and pushes, once the checks are green and the Result is filled in. No approval is required, except that **critical-area WPs merge only with the owner's OK** ([ADR-013](agent/decisions/ADR-013-agents-commit-merge-push.md)). In comparisons, the owner picks the winning run.
 6. **Record.** The WP spec gets a short "Result" section: what was built, the evidence, and any deviations. The comparison record is filled in when runs were compared. Living docs (`docs/agent/`) are updated in the same PR.
@@ -109,6 +109,7 @@ Agents and people watch how the work goes as well as what gets built. Improving 
 Only the owner amends this document. An amendment edits the text and adds one line below with the date and the reason. A change that reverses a decision also gets an ADR.
 
 - 2026-11-03: adopted.
+- 2026-11-05: five repos (the umbrella pp-platform plus four domain repos), worked on from the umbrella folder (ADR-015, superseding ADR-014 and the repository part of ADR-001).
 - 2026-11-04: agents may commit, merge and push; critical-area merges need the owner's OK (ADR-013, superseding ADR-005 on this point).
 - 2026-11-04: ADR-008 accepted by the owner.
 - 2026-11-04: added ECC's loop, build modes (ADR-009), ponytail as an optional tool, continuous-learning-v2 as the planned automation of §7, kit copies for Codex, and the read-model exception (ADR-008).

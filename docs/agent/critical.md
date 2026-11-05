@@ -4,7 +4,7 @@
 Changes that touch an area below follow its extra rules, on top of the normal flow. The first two areas come from the owner's build roadmap ("the money path" is never cut, and E1 is called "security-critical"). The owner confirmed the third on 2026-11-04. No code exists in any of them yet, so no test is listed as guarding them yet.
 
 ## Money path
-- Where: `services/ledger/` (E6, E8, E16, E7.F); the money types (E6.3)
+- Where: `trading/ledger/` (E6, E8, E16, E7.F); the money types (E6.3)
 - Why it's critical: money. Cash, reservations, fills and positions must never be wrong, duplicated or negative.
 - Blast radius: every account's balance and P&L, and the trust in every demo and in the graded result.
 - Invariants: money is in fixed-scale integers that always round against the trader ([ADR-010](decisions/ADR-010-money-representation.md)); cash never goes below zero; at most one fill per order; a sell never exceeds owned shares; cash equals the sum of ledger entries; no float anywhere. They move into a feature doc as E6 lands.
@@ -18,7 +18,7 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Confirmed by the owner: 2026-11-03 (stated in the build roadmap)
 
 ## Identity and tokens
-- Where: `services/auth/` (E1), the token and role checks in `services/gateway/` (E12.2), ticket consumption in `services/stream-gateway/` (E5.1)
+- Where: `identity-edge/auth/` (E1), the token and role checks in `identity-edge/gateway/` (E12.2), ticket consumption in `identity-edge/stream-gateway/` (E5.1)
 - Why it's critical: security. It decides who can reach which account and the admin replay controls.
 - Blast radius: any user's orders and portfolio, and the admin controls.
 - Invariants: passwords hashed with argon2id and never logged; refresh tokens stored hashed and rotated, with reuse rejected; a wrong password and an unknown email look identical; tickets are one-time; admin routes reject trader tokens; ownership is checked on every ledger endpoint.
@@ -31,7 +31,7 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Confirmed by the owner: 2026-11-03 (stated in the build roadmap)
 
 ## Order engine fills
-- Where: `services/order-engine/`, the fill client, book rebuild and race tests only (E7.3, E7.4, E7.5). The book structure (E7.1) and the trigger loop (E7.2) are not critical.
+- Where: `trading/order-engine/`, the fill client, book rebuild and race tests only (E7.3, E7.4, E7.5). The book structure (E7.1) and the trigger loop (E7.2) are not critical.
 - Why it's critical: money. It triggers ledger fills without a person watching, retries, and races with cancels.
 - Blast radius: double or missing fills, which means wrong cash and positions for the affected accounts.
 - Invariants: exactly one fill per order; "already filled" counts as success; after a restart, no order is missing and none is phantom; the fill price is decided by the ledger (E6.10), never by the engine.

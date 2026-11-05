@@ -1,7 +1,7 @@
 # ADR-001: One monorepo at the workspace root, agent-kit docs with WP specs in docs/wp
 <!-- agent-kit 1.7: template adr -->
 
-Status: Accepted · Date: 2026-11-03
+Status: Accepted, repository part superseded by [ADR-014](ADR-014-separate-service-repositories-and-versioned-contracts.md), then [ADR-015](ADR-015-domain-repos-with-umbrella.md) (the docs layout still holds) · Date: 2026-11-03
 
 ## Context
 The roadmap left the repo structure open (E0.7). The workspace folder already holds two separate tool checkouts (agent-kit, ECC). Agents need one place to find rules. WPs need stable spec files, keyed by ID, that can be handed to several agents in turn.

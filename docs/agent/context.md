@@ -5,10 +5,13 @@
 - Develop: each team member on their own machine. The owner uses Windows 11 with Git Bash and PowerShell. Teammates' OSes are not recorded yet.
 - Runs on: the developer's machine, with the docker-compose stack (Layers 0 to 4), then a local kind cluster (Layer 5).
 - Reached at: localhost ports, defined in E0.4. No shared or public environment.
-- Repo: a monorepo at the root of this checkout. `agent-kit/` and `ECC/` may sit beside the project files as separate local checkouts. They are gitignored and never edited from a project session.
+- Repos: this checkout is the umbrella **pp-platform**. The four domain repos live inside it as `market-data/`, `trading/`, `identity-edge/` and `web/`: separate git repos, gitignored here, cloned with `make clone` ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)). Until the GitHub repos exist, they are local repos with no remote. `agent-kit/` and `ECC/` may also sit here as separate local checkouts; they are gitignored and never edited from a project session.
+- Open the **umbrella folder** in every tool, and start Codex at the umbrella root. Inside a domain repo, Codex stops at that repo's git root and would miss the root `AGENTS.md` (unverified, but assumed).
 
 ## Run it locally
 ```bash
+make clone   # first time: the four domain repos (needs their URLs in repos.json)
+make hooks   # once per clone: git hooks in every repo
 make up      # planned in E0.4; today it only prints what will start
 make test    # runs `make test` in every folder; today each prints "no tests yet"
 ```

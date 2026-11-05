@@ -1,0 +1,37 @@
+{
+  "comment": "Domain repos cloned inside this umbrella (ADR-014). url is null until the owner creates the GitHub repo; then: git -C <folder> remote add origin <url> and set url here.",
+  "umbrella": {
+    "name": "pp-platform",
+    "components": ["contracts", "deploy", "tools/e2e-smoke"]
+  },
+  "repos": [
+    {
+      "name": "pp-market-data",
+      "folder": "market-data",
+      "url": null,
+      "branch": "main",
+      "components": ["dataset-prep", "ingestion", "tick-writer", "market-data-api", "ml"]
+    },
+    {
+      "name": "pp-trading",
+      "folder": "trading",
+      "url": null,
+      "branch": "main",
+      "components": ["ledger", "order-engine", "leaderboard"]
+    },
+    {
+      "name": "pp-identity-edge",
+      "folder": "identity-edge",
+      "url": null,
+      "branch": "main",
+      "components": ["auth", "gateway", "stream-gateway"]
+    },
+    {
+      "name": "pp-web",
+      "folder": "web",
+      "url": null,
+      "branch": "main",
+      "components": ["dashboard"]
+    }
+  ]
+}

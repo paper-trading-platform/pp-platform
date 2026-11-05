@@ -13,6 +13,22 @@ Format:
 - Status: open
 ```
 
+### 2026-11-05 check-docs reads backticked git tags as file paths
+- Symptom: a tag name such as contracts/v0.1.0 in backticks is reported as "path does not exist", so tag names must be written without backticks.
+- Evidence: 5 false positives while documenting ADR-015.
+- Proposed fix: agent-kit's check-docs could skip backticked strings that match `git tag -l`, or accept a `<!-- check-docs: ok -->` marker on the line (it may already do so; check).
+- Candidate source: agent-kit as is
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-05 Two sessions took the same ADR number
+- Symptom: the E0.9 session (another tool) wrote and accepted ADR-014 (repo per service plus a contracts repo). This session, unaware of it, also wrote an ADR-014 (domain repos). Its decision then superseded the first.
+- Evidence: `docs/agent/decisions/` held two ADR-014 files; resolved by renumbering to ADR-015.
+- Proposed fix: before writing an ADR, list `docs/agent/decisions/` and take the next free number; `/resume` should mention ADRs added since the last handoff. Also an agent-kit candidate: check-docs could flag duplicate ADR numbers.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
 ### 2026-11-05 WP acceptance commands need an explicit Git Bash runner on Windows
 - Symptom: the E0.3 acceptance commands use POSIX `grep` and `&&`; Cursor's configured PowerShell shell rejected or could not find them.
 - Evidence: E0.3 required `grep -n "OrderOpened" -A30 events/schemas/*order*`; it passed only when run through `C:\Program Files\Git\bin\bash.exe`.

@@ -1,11 +1,11 @@
 # Paper-trading platform
 
-A paper-trading platform: users register, watch replayed market prices update live, and place paper market and limit orders against 100,000 virtual USD. It is a university course project run as a monorepo of Go, .NET, Python and Angular services. Everything runs locally from docker-compose, then on a local Kubernetes cluster (kind).
+A paper-trading platform: users register, watch replayed market prices update live, and place paper market and limit orders against 100,000 virtual USD. It is a university course project with Go, .NET, Python and Angular services, in five repos: this umbrella, **pp-platform**, plus four domain repos cloned inside it (`market-data/`, `trading/`, `identity-edge/`, `web/`; [ADR-015](docs/agent/decisions/ADR-015-domain-repos-with-umbrella.md)). Always work from this umbrella folder. Everything runs locally from docker-compose, then on a local Kubernetes cluster (kind).
 
 Read [docs/CONSTITUTION.md](docs/CONSTITUTION.md) first: goals, principles, how work flows, and how the dev flow improves. Each folder has its own `AGENTS.md` with its scope, strategy, work packages and gate.
 
 ## Non-negotiable rules
-- One work package (WP), one folder. Edit only the folder named in the WP spec (`docs/wp/<ID>.md`); everything else is read-only. A contract change is its own WP.
+- One work package (WP), one component folder. Edit only the folder named in the WP spec (`docs/wp/<ID>.md`); everything else is read-only. Run git in the repo that owns that folder (`node scripts/repos.mjs repo-of <folder>`). A contract change is its own WP.
 - Money is never a float: integers in fixed scales or `NUMERIC`, in every language. Enforced by review and E6.3 property tests.
 - Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's storage, except the read models tick-writer publishes in `contracts/` ([ADR-008](docs/agent/decisions/ADR-008-published-read-models.md)).
 - Every consumer tolerates redelivery (idempotent keys, `ON CONFLICT DO NOTHING`, conditional updates), and a test proves it.
@@ -16,9 +16,11 @@ Read [docs/CONSTITUTION.md](docs/CONSTITUTION.md) first: goals, principles, how 
 
 ## Commands
 ```bash
+make clone         # first time: clone the four domain repos into place (repos.json)
+make status        # branch and state of every repo
 make up            # start the dev stack (planned: E0.4)
 make test          # every folder's tests (each folder's own `make test`)
-make -C services/ledger test   # one folder only
+make -C trading/ledger test   # one folder only
 ```
 Gate before any PR: `make -C <wp folder> test` green, plus the WP's acceptance checks in `docs/wp/<ID>.md`.
 
@@ -26,6 +28,7 @@ Gate before any PR: `make -C <wp folder> test` green, plus the WP's acceptance c
 Docs structure: agent-kit 1.7
 - Constitution (goals, principles, flow): `docs/CONSTITUTION.md`
 - User guide for people (setup, daily loop, commands): `docs/USER-GUIDE.md`
+- Repos and how they join: `repos.json`, `repos.lock.json`, `scripts/repos.mjs` ([ADR-015](docs/agent/decisions/ADR-015-domain-repos-with-umbrella.md))
 - Roadmap hub, the short version with links: `docs/agent/ROADMAP.md`
 - Full build roadmap (every epic and WP): `docs/roadmap/build-roadmap.md`
 - WP specs and their template: `docs/wp/`
@@ -45,7 +48,7 @@ Docs structure: agent-kit 1.7
 ## How we work
 - Read `docs/agent/CURRENT_STATE.md` at the start of a session; update it before you stop.
 - Work from a WP spec. No spec yet? Write it from the template first, and ask the owner about any gaps. Follow the spec's build mode: clarify-first means ask before coding, and autonomous-TDD means failing tests first and assumptions recorded ([working modes](docs/agent/devflow/working-modes.md)).
-- **WP checklist:** (1) branch `wp/<ID>-<slug>` from `wp/<ID>-base`, never work on `main`; (2) build in the spec's build mode, tests first where it says so; (3) run the acceptance checks and the diff outside the folder; (4) fill the Result section and set Status in `docs/wp/<ID>.md`; (5) squash-merge into `main` and push (critical-area WPs: ask the owner first); (6) update `CURRENT_STATE.md` and `ROADMAP.md`. The project skill `wp` runs this checklist (`/wp <ID>`, Codex `$wp <ID>`), and a git hook (`make hooks`) refuses WP code committed on `main`.
+- **WP checklist:** (1) in the repo that owns the WP's folder, branch `wp/<ID>-<slug>` from `wp/<ID>-base`, never work on `main`; (2) build in the spec's build mode, tests first where it says so; (3) run the acceptance checks and the diff outside the folder; (4) fill the Result section and set Status in `docs/wp/<ID>.md`; (5) squash-merge into that repo's `main` and push (critical-area WPs: ask the owner first); (6) update `CURRENT_STATE.md` and `ROADMAP.md` in the umbrella. The project skill `wp` runs this checklist (`/wp <ID>`, Codex `$wp <ID>`), and a git hook (`make hooks`) refuses WP code committed on `main`.
 - Kit skills that normally write a date-keyed change spec or report write it into `docs/wp/<ID>.md` instead; the report is the spec's Result section.
 - Size the change (tiny / bug / normal / big / spike). Critical areas are never tiny.
 - Keep docs true in the same change. A doc that contradicts the code is a bug.

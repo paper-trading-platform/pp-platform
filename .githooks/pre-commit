@@ -11,7 +11,7 @@ git_dir=$(git rev-parse --git-dir)
 [ -f "$git_dir/SQUASH_MSG" ] && exit 0
 [ -f "$git_dir/MERGE_HEAD" ] && exit 0
 
-blocked=$(git diff --cached --name-only | grep -E '^(contracts|deploy|services|tools|web)/|^Makefile$' || true)
+blocked=$(git diff --cached --name-only | grep -E '^(contracts|deploy|tools|scripts)/|^Makefile$' || true)
 [ -z "$blocked" ] && exit 0
 
 echo "pre-commit: refusing to commit WP code directly on main:" >&2
