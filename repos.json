@@ -2,36 +2,56 @@
   "comment": "Domain repos cloned inside this umbrella (ADR-014). url is null until the owner creates the GitHub repo; then: git -C <folder> remote add origin <url> and set url here.",
   "umbrella": {
     "name": "pp-platform",
-    "components": ["contracts", "deploy", "tools/e2e-smoke"]
+    "components": [
+      "contracts",
+      "deploy",
+      "tools/e2e-smoke"
+    ]
   },
   "repos": [
     {
       "name": "pp-market-data",
       "folder": "market-data",
-      "url": null,
+      "url": "https://github.com/markulT/pp-market-data.git",
       "branch": "main",
-      "components": ["dataset-prep", "ingestion", "tick-writer", "market-data-api", "ml"]
+      "components": [
+        "dataset-prep",
+        "ingestion",
+        "tick-writer",
+        "market-data-api",
+        "ml"
+      ]
     },
     {
       "name": "pp-trading",
       "folder": "trading",
-      "url": null,
+      "url": "https://github.com/markulT/pp-trading.git",
       "branch": "main",
-      "components": ["ledger", "order-engine", "leaderboard"]
+      "components": [
+        "ledger",
+        "order-engine",
+        "leaderboard"
+      ]
     },
     {
       "name": "pp-identity-edge",
       "folder": "identity-edge",
-      "url": null,
+      "url": "https://github.com/markulT/pp-identity-edge.git",
       "branch": "main",
-      "components": ["auth", "gateway", "stream-gateway"]
+      "components": [
+        "auth",
+        "gateway",
+        "stream-gateway"
+      ]
     },
     {
       "name": "pp-web",
       "folder": "web",
-      "url": null,
+      "url": "https://github.com/markulT/pp-web.git",
       "branch": "main",
-      "components": ["dashboard"]
+      "components": [
+        "dashboard"
+      ]
     }
   ]
 }
