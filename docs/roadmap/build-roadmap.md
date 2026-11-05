@@ -120,6 +120,9 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.6 | CI | Minimal CI | A change in a folder builds, tests and lints that folder only. Contract lint runs. A broken schema fails the build. | E0.1 | S · infra |
 | E0.7 | Decisions | Undecided topics written down | Short decision notes for repo structure, testing strategy and branch rules, plus an open-questions list for deployment and CI/CD. Nothing here is decided today. | none | S · docs |
 | E0.8 | Verification | End-to-end smoke script | A script runs against the compose stack: registers a user, starts a replay, places a market order and checks the portfolio. It fails until Layer 3 exists, then serves as the acceptance check for Layer 3, E14a.6 and E14b.3. | E0.4, E0.5 | S · test ★ |
+| E0.9 | Decisions | Separate contracts and service repositories | Record the target multi-repository topology and contract conformance policy. It creates no repository, release or CI workflow. | E0.3 | M · docs |
+| E0.10 | Contracts | Contract release bundles | Create `pp-trade-contracts`, publish immutable versioned bundles with schemas, fixtures and release metadata, and define a service pin format. | E0.9 | M · infra |
+| E0.11 | Verification | Platform contract compatibility report | Report each service's pinned and supported contract releases; an old release cannot retire before the report shows every affected service migrated. | E0.10; service adoption WPs | M · test |
 
 ### E2a Dataset prep tool
 

@@ -10,6 +10,7 @@ Risk decides the test, not a quota ([ADR-006](decisions/ADR-006-risk-based-testi
 | Everything | `make test` | planned |
 | Lint and format, one folder | `make -C <folder> lint` (added in each folder's first WP) | planned |
 | Contracts | `make -C contracts test` (schema and OpenAPI lint, from E0.3 and E0.5) | planned |
+| Service contract conformance | Service-local command against its pinned contract release bundle | planned: after E0.10 |
 | End-to-end | the E0.8 smoke script against `make up` | planned |
 
 Required checks before merge: the WP's acceptance checks and its folder's `make test` and `make lint`. **Not enforced yet:** no CI exists until E0.6. Until then, the person merging runs them and pastes the result into the WP's Result section.
@@ -24,6 +25,8 @@ Required checks before merge: the WP's acceptance checks and its folder's `make 
 | Identity, tokens, tickets, ownership checks (E1, E5.1, E6.7, E12.2) | Negative tests: the forbidden thing is refused (another user's order, a reused refresh token, an expired ticket, a trader on an admin route) |
 | A migration or schema (E1.1, E3.1, E6.1) | Verified on a real database: constraints reject bad rows, and running the migration twice is harmless |
 | A contract | Lint passes; a broken example fails the check |
+| A Kafka contract producer (after the repository split) | Validate canonical valid and negative fixtures from the service's pinned release; emitted fixtures must match that release |
+| A Kafka contract consumer (after the repository split) | Accept canonical valid fixtures for every supported release, tolerate unknown fields it does not need, and test malformed input against the service's failure policy |
 | A UI component | Tests of its states and key interactions; a fake `EventSource` for streaming |
 | A bug fix | A regression test that fails before the fix; the red run is part of the evidence |
 | A pure refactor | Existing tests stay green and unchanged |
@@ -54,5 +57,17 @@ Fixtures are generated (E2a.5 synthetic generator) or small real public samples 
 
 ## Hidden checks
 Comparison runs use hidden checks kept by the owner outside the repo ([devflow/agent-comparison.md](devflow/agent-comparison.md)). They never live in the repo, so no agent can read them.
+
+## Planned multi-repository contract conformance
+
+[ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md) makes a versioned contracts release bundle the shared test input, not shared runtime code. When E0.10 and the service adoption WPs are implemented:
+
+1. each service pins one immutable contract release;
+2. producer and consumer tests run against that release’s canonical fixtures;
+3. a service CI check fails if its local event model no longer conforms to the pinned release;
+4. while a producer migration supports multiple releases, consumers test every still-supported release; and
+5. the platform compatibility report records adoption before an old release can be retired.
+
+No multi-repository conformance command or CI workflow exists yet.
 
 ## Gotchas

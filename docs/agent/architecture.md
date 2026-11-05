@@ -16,8 +16,20 @@ flowchart TB
   contracts -. read by .-> tools
 ```
 
+## Target repository topology
+
+The current monorepo is the migration source, not the target delivery layout. Under [ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md), every service will have its own repository and pin an immutable release from the canonical `pp-trade-contracts` repository. No repositories, release bundles, or compatibility CI exist yet.
+
+```mermaid
+flowchart LR
+  contractsRepo[pp-trade-contracts] -->|versioned release bundle| serviceRepos[Service repositories]
+  serviceRepos -->|local generation and validation| serviceCode[Service-local code]
+  serviceCode -->|JSON events| kafka[Kafka]
+```
+
 ## Layers and dependency direction
-- **Between folders:** the only allowed dependency is on `contracts/` (OpenAPI, JSON Schema, the tick format), read-only. No folder imports code from another ([ADR-003](decisions/ADR-003-no-shared-code.md)). Enforced by review, and by the "files outside the WP folder" check on every WP. Each service's build reads only its own folder and `contracts/`.
+- **Current monorepo:** until migration, the only allowed folder dependency is on `contracts/` (OpenAPI, JSON Schema, the tick format), read-only. No folder imports code from another ([ADR-003](decisions/ADR-003-no-shared-code.md)).
+- **Target repositories:** each service pins a release bundle from `pp-trade-contracts`. It may generate types and validation adapters locally, but never imports another service's runtime code or edits a vendored contract copy ([ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md)).
 - **Between services at runtime:** HTTP through the gateway, using contracts from `contracts/`, and Kafka topics defined in `contracts/`. No service reads another service's storage, except tick-writer's published read models: the bar views and the latest-price keys, defined in `contracts/` ([ADR-008](decisions/ADR-008-published-read-models.md)).
 - **Inside a .NET service:** vertical slices ([conventions/dotnet.md](conventions/dotnet.md)). Each slice depends on the service's own domain and infrastructure folders, never on another slice.
 - **Inside a Go service:** packages by feature under the service's internal folder, with `main` only wiring ([conventions/go.md](conventions/go.md)).

@@ -6,6 +6,8 @@
 | Base tag | A git tag `wp/<ID>-base` on `main`, set once a WP's inputs are merged; every agent run of that WP starts from it | [devflow/agent-comparison.md](devflow/agent-comparison.md) |
 | Build mode | How open questions are resolved during a WP build: **clarify-first** (ask the owner before coding) or **autonomous-TDD** (failing tests first, assumptions recorded) | [devflow/working-modes.md](devflow/working-modes.md) |
 | Conflation | Sending a client only the newest price per symbol every 250 ms instead of every tick, so slow clients and fast markets don't flood the connection | E5.4, `services/stream-gateway/` |
+| Contract conformance test | A producer or consumer test that runs against the canonical fixtures in the service’s pinned contract release, proving its local event model matches that release | planned: E0.10 and service adoption WPs |
+| Contract release | An immutable, versioned bundle of schemas, API definitions, tick contracts, fixtures and release metadata published by `pp-trade-contracts`; it contains no shared runtime code | [ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md) |
 | Continuous aggregate | A TimescaleDB view that keeps bars (1-minute and up) computed incrementally from raw ticks | E3.1, `services/tick-writer/` |
 | Critical area | A part of the system where a mistake is expensive (money, identity, fills); changes there follow extra rules | [critical.md](critical.md) |
 | DLQ | Dead-letter queue: a topic (`ticks.dlq`) where invalid messages go with a reason, so valid ones keep flowing | `contracts/` |
@@ -22,6 +24,7 @@
 | Micro-USD | The ledger's cash unit: 0.000001 USD, stored as a `long`; prices and quantities use 8 decimals | [ADR-010](decisions/ADR-010-money-representation.md) |
 | Outbox | A table written in the same transaction as an order change; a relay publishes its rows to Kafka afterwards, so a crash never loses an event | E6.6 |
 | Paper trading | Trading with virtual money against real prices; nothing reaches a real market | [product.md](product.md) |
+| Pinned contract version | The exact immutable contracts release a service repository declares and tests against; upgrading it is a deliberate service change | planned: E0.10 and service adoption WPs |
 | ponytail | An optional, per-person agent plugin that makes the agent write the smallest complete change; levels lite, full and ultra, or off | [devflow/working-modes.md](devflow/working-modes.md) |
 | Read model | Storage one service publishes for others to read, read-only, with its shape defined in `contracts/` (tick-writer's bar views and latest-price keys) | [ADR-008](decisions/ADR-008-published-read-models.md) |
 | Realized / unrealized P&L | Profit or loss locked in by sells (average-cost method) / on positions still held, at the latest price | E8.2, E8.3 |

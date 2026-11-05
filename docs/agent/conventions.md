@@ -7,7 +7,7 @@ Rules that hold in every folder. Stack-specific rules: [.NET](conventions/dotnet
 | Rule | Why | Enforced by |
 |---|---|---|
 | A WP edits only its domain folder | parallel agents never collide; comparison runs stay clean | WP checklist: diff outside the folder must be empty |
-| Folders share only `contracts/`, never code ([ADR-003](decisions/ADR-003-no-shared-code.md)) | services evolve and get tested independently; agent context stays small | review; each build only references its own folder |
+| Services share only a pinned contracts release, never code ([ADR-003](decisions/ADR-003-no-shared-code.md), [ADR-014](decisions/ADR-014-separate-service-repositories-and-versioned-contracts.md)) | services evolve and get tested independently; agent context stays small | review; planned conformance CI |
 | A contract change is its own WP, merged before its consumers change | consumers build against a frozen contract | review; contract lint in CI (E0.6) |
 | No service reads another service's storage, except the read models published in `contracts/` ([ADR-008](decisions/ADR-008-published-read-models.md)) | database per service; schemas can change safely | review; read-only DB role for read-model consumers |
 | Every consumer is idempotent, and a redelivery test proves it | delivery is at-least-once everywhere | WP acceptance checks |
@@ -25,7 +25,7 @@ Rules that hold in every folder. Stack-specific rules: [.NET](conventions/dotnet
 ## Naming and files
 - Folders and files use kebab-case, except where a stack's idiom says otherwise (C# PascalCase files, Go lowercase packages).
 - Tests live next to the code in Go, in a sibling test project in .NET, under the source tree in Angular, and in a tests folder in Python.
-- Kafka topics, event names and keys are named only in `contracts/`. Code refers to them as constants generated or copied from there.
+- Kafka topics, event names and keys are named only in the canonical contracts release. Code refers to locally generated or copied constants from its pinned release.
 
 ## Errors and logging
 - Structured JSON logs to stdout, one line per event, with `service`, `level`, `msg` and the request id (from the gateway, E12.3) when there is one.

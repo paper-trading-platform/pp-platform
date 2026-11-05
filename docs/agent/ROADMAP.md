@@ -25,7 +25,7 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Now
 - [ ] Toolchain on every machine: Go remains missing on the owner's machine; it blocks the Go WPs. .NET 10, Node LTS and make are available ([context.md](context.md)).
-- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md) and [E0.3](../wp/E0.3.md) are Done; [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.5, E0.7 and E6.3 next; E0.4 follows E0.3's merge.
+- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md) and [E0.9](../wp/E0.9.md) are Done; [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.5, E0.7 and E6.3 next; E0.4 follows E0.3's merge.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
@@ -33,6 +33,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - [ ] First dev-flow experiments: ECC continuous-learning-v2 on one person's Layer 1 sessions; ponytail off vs full on one non-critical WP ([working modes](devflow/working-modes.md)).
 - [ ] Baseline runs: each starter WP once with the baseline agent; fix the spec ambiguities it exposes, then compare.
 - [ ] Independent from day one: E6.3 money primitives, E7.1 order book.
+- [ ] After [E0.9](../wp/E0.9.md), implement planned [E0.10](../roadmap/build-roadmap.md#e0-foundations) contract release bundles, service-local adoption/conformance WPs, then E0.11’s platform compatibility report.
 - [ ] Requirements document into `docs/requirements/` (owner).
 
 ## Later
@@ -43,6 +44,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - [x] E0.1 repo skeleton: root Make targets, tool check and README; acceptance and hidden checks passed: 2026-11-04
 - [x] E0.2 tick file format: format and manifest schema, streaming validator, deterministic valid and invalid fixtures; acceptance 4/4 passed, hidden 0/2 pending owner run: 2026-11-05
 - [x] E0.3 Kafka event schemas and read-model contracts: closed JSON Schemas, topics and fixtures, published price/bar read models; acceptance 4/4 passed, hidden 0/2 pending owner run: 2026-11-05
+- [x] E0.9 separate contracts and service repositories: ADR-014, target release-bundle topology and future conformance policy; acceptance 4/4 passed, hidden 0/1 pending owner review: 2026-11-05
 - [x] Layer 0 specs, [ADR-011](decisions/ADR-011-dev-stack-services.md) (Valkey, SeaweedFS, TimescaleDB TSL accepted), [ADR-012](decisions/ADR-012-contract-conventions.md) (decimal strings, JSON events, CSV.gz, account id = user id), the [user guide](../USER-GUIDE.md): 2026-11-04
 - [x] Setup review: ECC loop and build modes ([ADR-009](decisions/ADR-009-build-modes.md)), continuous-learning-v2 and ponytail documented, kit copies for Codex (`.agents/skills/`), read-model contradiction resolved ([ADR-008](decisions/ADR-008-published-read-models.md), accepted): 2026-11-04
 - [x] Initial setup: constitution, agent docs, ADR-001 to ADR-007, per-folder AGENTS.md and stub Makefiles, agent-kit installed from `marco/main`: 2026-11-03
