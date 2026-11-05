@@ -24,7 +24,7 @@ The short version, for the owner and for agents. Each line links to where the de
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 
 ## Now
-- [ ] Owner: create the four GitHub repos (pp-market-data, pp-trading, pp-identity-edge, pp-web) and pp-platform for this umbrella, add the remotes (`git -C <folder> remote add origin …`), put the URLs in `repos.json` and push.
+- [ ] Owner: create the five GitHub repos and push. Run `gh auth login`, then `sh scripts/github-setup.sh` (a dry run), then `sh scripts/github-setup.sh --apply` (add `--push-tags` for the contract tags). It creates private repos, adds `origin`, pushes `main` and writes the URLs into `repos.json`.
 - [ ] Toolchain on every machine: Go remains missing on the owner's machine; it blocks the Go WPs. .NET 10, Node LTS and make are available ([context.md](context.md)).
 - [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md) and [E0.9](../wp/E0.9.md) are Done; [E0.5](../wp/E0.5.md) and [E0.7](../wp/E0.7.md) are Ready; [E0.4](../wp/E0.4.md), [E0.6](../wp/E0.6.md) and [E0.8](../wp/E0.8.md) are Draft until their inputs merge. Run E0.5, E0.7 and E6.3 next; E0.4 follows E0.3's merge.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready (once .NET 10 and Go are installed); next E5.4, E3.1, E1.5, E11.5, E3.6, E0.4 (plus E0.1's remainder).

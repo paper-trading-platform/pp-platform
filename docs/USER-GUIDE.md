@@ -40,6 +40,8 @@ make clone    # clones the four domain repos listed in repos.json
 make hooks    # once per clone: the git hook in every repo (no WP code committed on main)
 make status   # branch and clean/dirty state of all five
 ```
+**First time only (the owner):** after `gh auth login`, run `sh scripts/github-setup.sh` to see what it would do, then `sh scripts/github-setup.sh --apply`. It creates the five repos on GitHub (private by default; `--public` to change), adds the remotes, pushes and records the URLs in `repos.json`.
+
 `make pull` updates all five. A WP's commits go to the repo that owns its folder, and `/wp` handles that. Its spec and Result stay in the umbrella.
 
 ### Optional: ponytail
