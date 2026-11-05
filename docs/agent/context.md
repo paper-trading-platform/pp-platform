@@ -66,7 +66,7 @@ Teammates don't need the kit checkout unless they refresh the copies. The kit's 
 - an expiry, for example 90 days.
 
 Give it to tools for this project only, never in a committed file. `gh`, and git over HTTPS through gh's credential helper, read `GH_TOKEN` from the environment:
-- Claude Code: in the gitignored `.claude/settings.local.json`, add `"env": { "GH_TOKEN": "<token>" }`.
+- Claude Code: in your own gitignored .claude/settings.local.json (create it if missing), add `"env": { "GH_TOKEN": "<token>" }`.
 - Codex and Cursor: export `GH_TOKEN` in the terminal session (or with a gitignored, per-folder env tool) before starting the agent.
 
 ## Configuration
