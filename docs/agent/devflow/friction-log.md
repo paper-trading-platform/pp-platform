@@ -13,6 +13,17 @@ Format:
 - Status: open
 ```
 
+### 2026-11-05 E0.2 implemented directly on main, Result not filled
+- Symptom: E0.2 was committed directly on `main` without a WP branch, and its Result, state and roadmap were left stale.
+- Evidence: `bf96a75` and `f3672a9` on `main`; `docs/wp/E0.2.md` still said Ready with an empty Result section.
+- Proposed fix: add the WP checklist to root `AGENTS.md` so every tool sees the branch, verification, Result and closeout steps.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Tool: Cursor
+- Model: GPT-5.6 Terra
+- Cause: the WP checklist was not in `AGENTS.md`.
+- Status: open
+
 ### 2026-11-04 WP Result and one-folder scope conflict
 - Symptom: E0.1's code scope was the repository root, while its required Result and session state live in `docs/`. Combining those files in the implementation commit failed the WP's outside-scope acceptance check.
 - Evidence: the original combined commit `e202387` had to be split into `cdd7f02` (root implementation), `d0f9cda` (WP Result) and `91f68f9` (state).

@@ -45,6 +45,8 @@ Docs structure: agent-kit 1.7
 ## How we work
 - Read `docs/agent/CURRENT_STATE.md` at the start of a session; update it before you stop.
 - Work from a WP spec. No spec yet? Write it from the template first, and ask the owner about any gaps. Follow the spec's build mode: clarify-first means ask before coding, and autonomous-TDD means failing tests first and assumptions recorded ([working modes](docs/agent/devflow/working-modes.md)).
+- **WP checklist:** (1) branch `wp/<ID>-<slug>` from `wp/<ID>-base`, never work on `main`; (2) build in the spec's build mode, tests first where it says so; (3) run the acceptance checks and the diff outside the folder; (4) fill the Result section and set Status in `docs/wp/<ID>.md`; (5) squash-merge into `main` and push (critical-area WPs: ask the owner first); (6) update `CURRENT_STATE.md` and `ROADMAP.md`.
+- Kit skills that normally write a date-keyed change spec or report write it into `docs/wp/<ID>.md` instead; the report is the spec's Result section.
 - Size the change (tiny / bug / normal / big / spike). Critical areas are never tiny.
 - Keep docs true in the same change. A doc that contradicts the code is a bug.
 - Verify before you claim: run the checks and read the output. Say plainly what you did not verify.
