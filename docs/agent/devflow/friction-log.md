@@ -13,6 +13,18 @@ Format:
 - Status: open
 ```
 
+### 2026-11-06 A private SSH key was committed and pushed by `git add -A`
+- Symptom: the owner's key pair (`pp-trade_id`, `pp-trade_id.pub`) sat untracked in the umbrella root. An agent's docs commit used `git add -A`, which staged both, and pushed them to pp-platform (private).
+- Evidence: commit 95a2155, replaced by 3dd47e1 with a force-push (owner's OK, 2026-11-06). The key is treated as compromised and the owner replaces it. GitHub may keep the old commit reachable by its SHA until its garbage collection runs; GitHub Support can purge it.
+- Fixes done:
+  - `.gitignore` now ignores key and credential files (`*_id`, `*_id.pub`, `id_rsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`);
+  - `AGENTS.md` says to stage files by name and check `git status` before committing.
+- Proposed fix: a secret scan in the pre-commit hooks of all five repos (gitleaks, MIT, or a small pattern check for private-key headers). E0.6 adds gitleaks in CI, but that's after the push.
+- Candidate source: ECC skills/security-scan; agent-kit hooks (pre-bash could flag `git add -A`)
+- Scope: general (agent-kit candidate)
+- Tool: Claude Code (Opus 5.5)
+- Status: open (the secret scan)
+
 ### 2026-11-05 check-docs reads backticked git tags as file paths
 - Symptom: a tag name such as contracts/v0.1.0 in backticks is reported as "path does not exist", so tag names must be written without backticks.
 - Evidence: 5 false positives while documenting ADR-015.

@@ -10,7 +10,7 @@ Read [docs/CONSTITUTION.md](docs/CONSTITUTION.md) first: goals, principles, how 
 - Services share no code, only `contracts/` ([ADR-003](docs/agent/decisions/ADR-003-no-shared-code.md)). No service reads another service's storage, except the read models tick-writer publishes in `contracts/` ([ADR-008](docs/agent/decisions/ADR-008-published-read-models.md)).
 - Every consumer tolerates redelivery (idempotent keys, `ON CONFLICT DO NOTHING`, conditional updates), and a test proves it.
 - .NET services use vertical slices, Minimal APIs and one folder per feature. No MediatR, no repository layer, no AutoMapper ([ADR-002](docs/agent/decisions/ADR-002-dotnet-vertical-slices.md)).
-- Secrets come from the environment only: never committed, never logged. `.env` is gitignored; `.env.example` lists the names.
+- Secrets come from the environment only: never committed, never logged. `.env` is gitignored; `.env.example` lists the names. **Stage files by name** (`git add <paths>`), never `git add -A` or `git add .`, and check `git status` before every commit: untracked files in the tree may be someone's keys.
 - Never invent requirement text (FR-x); the requirements document is not in the repo yet.
 - New dependencies: permissive licenses only (MIT, Apache-2.0, BSD, ISC, MPL-2.0). Anything else needs an ADR.
 
