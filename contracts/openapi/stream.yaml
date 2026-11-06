@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: Stream API (SSE)
+  version: 0.2.0
+  description: |
+    Live prices and the caller's order events as Server-Sent Events (identity-edge/stream-gateway,
+    E5). The browser calls `/stream` directly, **not** through YARP and outside `/api` on purpose.
+    It authenticates with a one-time ticket from `POST /api/auth/stream-ticket`, so the access token
+    never appears in a URL.
+
+    The stream is `text/event-stream`. Each message has an `event:` name, a JSON `data:` line, and,
+    for order events, an `id:` (the rising `sequence`, for `Last-Event-ID` resume in E16.2).
+    Event types:
+    - `price`: the newest price per subscribed symbol, conflated to at most 4 per second (E5.4).
+      Schema `PriceEvent`, mirroring the `ticks` payload of E0.3 (contracts/events).
+    - `order`: one of the caller's order events (OrderOpened, OrderFilled, OrderCancelled,
+      OrderRejected), never dropped or conflated (E5.6). Schema `OrderStreamEvent`; its `payload`
+      is the `order-events` v1 payload of E0.3.
+    - `heartbeat`: every 20 seconds (E5.1).
+    - `stream-error`: a limit or session problem, sent just before the server closes the stream.
+      (Not named `error`, which a browser EventSource mixes up with its own connection errors.)
+
+    The session ends after 1 hour; the client gets a fresh ticket and reconnects (E11.5).
+    Limits: 20 symbols per connection, 3 connections per user (E5.2).
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /
+    description: Direct to the stream gateway; outside /api on purpose.
+tags:
+  - name: stream
+    description: The SSE stream.
+paths:
+  /stream:
+    get:
+      tags: [stream]
+      operationId: openStream
+      summary: Open the live stream
+      description: The ticket is consumed atomically on first use (`GETDEL`). The server checks `Origin` against the dashboard origin.
+      security: []
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          description: A one-time ticket from `POST /api/auth/stream-ticket`, valid for 30 seconds.
+          schema:
+            type: string
+            pattern: '^tk_[A-Za-z0-9]{32}$'
+        - name: symbols
+          in: query
+          required: false
+          style: form
+          explode: false
+          description: Comma-separated symbols to receive prices for; at most 20. Order events are always sent.
+          schema:
+            type: array
+            maxItems: 20
+            items:
+              $ref: './common.yaml#/components/schemas/Symbol'
+      responses:
+        '200':
+          description: The event stream. Messages follow the schemas in `components/schemas`.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event: price
+                data: {"symbol":"BTCUSDT","price":"65432.10987654","tsUs":1767364200000000,"seq":1042}
+
+                event: order
+                id: 52212
+                data: {"sequence":52212,"type":"OrderFilled","payload":{"orderId":"2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f","accountId":"3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b","symbol":"BTCUSDT","side":"buy","orderType":"limit","sequence":52212,"fillId":"4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a","price":"59990.00000000","quantity":"0.10000000","notional":"5999.000000"}}
+
+                event: heartbeat
+                data: {"serverTime":"2026-01-02T14:30:20Z"}
+        '400':
+          description: Bad parameters (for example more than 20 symbols).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:too-many-symbols
+                title: At most 20 symbols per connection
+                status: 400
+        '401':
+          description: The ticket is missing, unknown, expired or already used.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:ticket-invalid
+                title: Get a new stream ticket
+                status: 401
+        '403':
+          description: The `Origin` header is not the dashboard origin.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:forbidden-origin
+                title: Origin not allowed
+                status: 403
+        '429':
+          description: The user already has 3 open connections.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:too-many-connections
+                title: At most 3 connections per user
+                status: 429
+        '500':
+          description: An unexpected error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:internal
+                title: Something went wrong
+                status: 500
+components:
+  schemas:
+    PriceEvent:
+      type: object
+      description: '`event: price`. Mirrors the payload of the `ticks` topic (contracts/events/schemas/tick.v1.schema.json), without the size and side.'
+      additionalProperties: false
+      required: [symbol, price, tsUs, seq]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        price:
+          $ref: './common.yaml#/components/schemas/Price8'
+        tsUs:
+          $ref: './common.yaml#/components/schemas/TsUs'
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+      example:
+        symbol: BTCUSDT
+        price: '65432.10987654'
+        tsUs: 1767364200000000
+        seq: 1042
+    OrderStreamEvent:
+      type: object
+      description: '`event: order`, with `id:` equal to `sequence`, and `sequence` equal to `payload.sequence`. `payload` is the `order-events` v1 payload for `type`, passed through unchanged; its schema is contracts/events/schemas/order-events.v1.schema.json (for OrderFilled: orderId, accountId, symbol, side, orderType, sequence, fillId, price, quantity, notional).'
+      additionalProperties: false
+      required: [sequence, type, payload]
+      properties:
+        sequence:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          type: string
+          enum: [OrderOpened, OrderFilled, OrderCancelled, OrderRejected]
+        payload:
+          type: object
+      example:
+        sequence: 52212
+        type: OrderFilled
+        payload:
+          orderId: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+          accountId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+          symbol: BTCUSDT
+          side: buy
+          orderType: limit
+          sequence: 52212
+          fillId: 4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a
+          price: '59990.00000000'
+          quantity: '0.10000000'
+          notional: '5999.000000'
+    HeartbeatEvent:
+      type: object
+      description: '`event: heartbeat`, every 20 seconds.'
+      additionalProperties: false
+      required: [serverTime]
+      properties:
+        serverTime:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+      example:
+        serverTime: '2026-01-02T14:30:20Z'
+    StreamErrorEvent:
+      type: object
+      description: '`event: stream-error`, sent just before the server closes the stream.'
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [too-many-symbols, too-many-connections, session-expired, slow-consumer]
+        message:
+          type: string
+      example:
+        code: session-expired
+        message: The stream session ended after 1 hour; get a new ticket.

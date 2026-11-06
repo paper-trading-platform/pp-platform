@@ -11,7 +11,10 @@ INVALID_CASES := \
 	manifest-row-count \
 	missing-file
 
-.PHONY: test lint generate-samples
+# OpenAPI files linted and checked by `make openapi` (E0.5); names match redocly.yaml `apis`.
+OPENAPI_APIS := auth market-data ledger ledger-internal admin-replay stream
+
+.PHONY: test lint generate-samples openapi
 
 generate-samples:
 	@node ticks/generate-samples.mjs
@@ -39,7 +42,20 @@ test:
 	done; \
 	echo "all invalid tick datasets rejected"
 	@node events/validate.mjs
+	@$(MAKE) --no-print-directory openapi
+
+# Strict lint (every rule an error, examples validated against their schemas), then two bundles per
+# API for the structural checks in openapi/check.mjs: dereferenced, and with refs kept (.raw.json).
+openapi:
+	@npx --no-install redocly lint --format=summary
+	@mkdir -p openapi/.build
+	@set -e; for api in $(OPENAPI_APIS); do \
+		npx --no-install redocly bundle $$api --dereferenced --ext json -o openapi/.build/$$api.json >/dev/null 2>&1; \
+		npx --no-install redocly bundle $$api --ext json -o openapi/.build/$$api.raw.json >/dev/null 2>&1; \
+	done
+	@node openapi/check.mjs
 
 lint:
 	@node --check ticks/validate.mjs
 	@node --check events/validate.mjs
+	@node --check openapi/check.mjs

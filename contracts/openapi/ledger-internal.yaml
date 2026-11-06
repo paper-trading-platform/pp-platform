@@ -1,0 +1,252 @@
+openapi: 3.1.0
+info:
+  title: Ledger internal API
+  version: 0.2.0
+  description: |
+    Endpoints the order engine (trading/order-engine, E7) calls on the ledger. **Never routed by the
+    gateway**: the ledger serves them on a separate port, 8081, which the gateway never proxies (the
+    public API is on 8080). The gateway's ledger route is also an explicit allowlist that rejects any
+    `/api/ledger/internal/**` path (E12.1). Only reachable inside the compose network or the cluster. Every call carries the
+    shared `X-Internal-Token` from the environment (E6.10 may harden this).
+
+    The ledger stays the source of truth: the engine only triggers. The ledger decides the fill price
+    (a buy fills at the lower of the limit and the tick price, a sell at the higher) and the cash.
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: http://ledger:8081
+    description: The ledger's internal port, inside the compose network only.
+tags:
+  - name: internal
+    description: Called by the order engine.
+security:
+  - internalToken: []
+paths:
+  /internal/orders/{id}/fill:
+    post:
+      tags: [internal]
+      operationId: fillOrder
+      summary: Fill an open limit order that a tick crossed
+      description: |
+        Idempotent (E6.10). A repeated call with the same `fillKey` changes nothing and answers
+        200 with `alreadyFilled: true`, so the engine can retry safely (E7.3). An order that is no
+        longer open (cancelled) gives 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: './common.yaml#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FillRequest'
+            example:
+              fillKey: fill-2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+              tickPrice: '59990.00000000'
+              tickTsUs: 1767364260000000
+              tickSeq: 1107
+      responses:
+        '200':
+          description: Filled now, or already filled earlier with this key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FillResult'
+              example:
+                orderId: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                alreadyFilled: false
+                fill:
+                  id: 4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a
+                  price: '59990.00000000'
+                  quantity: '0.10000000'
+                  notional: '5999.000000'
+                  slippageBps: 0
+                  filledAt: '2026-01-02T14:31:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The order is not open (cancelled or filled with a different key).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:order-not-open
+                title: The order is no longer open
+                status: 409
+        '422':
+          description: The tick doesn't cross the order's limit.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:tick-does-not-cross
+                title: The tick price doesn't cross the limit
+                status: 422
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/orders/open:
+    get:
+      tags: [internal]
+      operationId: listOpenOrders
+      summary: Snapshot of every open limit order
+      description: For the order engine's rebuild on start (E6.11, E7.4). Ordered by order id; follow `nextCursor` until null, then apply `order-events` from the returned `asOfSequence`.
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 500
+      responses:
+        '200':
+          description: A page of open limit orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenOrderPage'
+              example:
+                asOfSequence: 52211
+                items:
+                  - orderId: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                    accountId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                    symbol: BTCUSDT
+                    side: buy
+                    limitPrice: '60000.00000000'
+                    quantity: '0.10000000'
+                    orderVersion: 1
+                    openedAt: '2026-01-02T14:31:00Z'
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    internalToken:
+      $ref: './common.yaml#/components/securitySchemes/internalToken'
+  schemas:
+    FillRequest:
+      type: object
+      additionalProperties: false
+      required: [fillKey, tickPrice, tickTsUs, tickSeq]
+      properties:
+        fillKey:
+          type: string
+          description: Derived from the order id by the engine, so every retry uses the same key (E7.3).
+          minLength: 8
+          maxLength: 128
+        tickPrice:
+          $ref: './common.yaml#/components/schemas/PositivePrice8'
+        tickTsUs:
+          $ref: './common.yaml#/components/schemas/TsUs'
+        tickSeq:
+          type: integer
+          format: int64
+          minimum: 1
+    FillResult:
+      type: object
+      additionalProperties: false
+      required: [orderId, alreadyFilled, fill]
+      properties:
+        orderId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        alreadyFilled:
+          type: boolean
+          description: True when this call found the order already filled with the same key.
+        fill:
+          $ref: './ledger.yaml#/components/schemas/Fill'
+    OpenOrder:
+      type: object
+      additionalProperties: false
+      required: [orderId, accountId, symbol, side, limitPrice, quantity, orderVersion, openedAt]
+      properties:
+        orderId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        accountId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        side:
+          $ref: './common.yaml#/components/schemas/Side'
+        limitPrice:
+          $ref: './common.yaml#/components/schemas/Price8'
+        quantity:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        orderVersion:
+          type: integer
+          minimum: 1
+          description: The per-order version, the same field as `orderVersion` in `order-events` (E0.3), so the rebuild can skip stale events.
+        openedAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    OpenOrderPage:
+      type: object
+      additionalProperties: false
+      required: [asOfSequence, items, nextCursor]
+      properties:
+        asOfSequence:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The `order-events` sequence the snapshot is consistent with; the engine applies events after it.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenOrder'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+    Unauthorized:
+      description: The internal token is missing or wrong.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Missing or wrong internal token
+            status: 401
+    NotFound:
+      description: No such order.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:not-found
+            title: Not found
+            status: 404
+    InternalError:
+      description: An unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500

@@ -1,0 +1,425 @@
+openapi: 3.1.0
+info:
+  title: Auth API
+  version: 0.2.0
+  description: |
+    Users, sign-in, tokens and stream tickets (identity-edge/auth, E1). Served behind the
+    gateway at `/api/auth`, except the key set, which sits outside `/api` on purpose at
+    `/.well-known/jwks.json`, so other services can verify tokens locally.
+
+    Tokens: login returns a 15-minute access token in the body and sets a 7-day refresh token
+    in the `pp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/api/auth). Each refresh
+    rotates it; a reused refresh token is rejected (E1.5).
+
+    A wrong password and an unknown email give the same 401, so login can't tell callers whether an
+    email is registered (E1.3). Register does answer 409 for a taken email, as the roadmap asks
+    (E1.2: "a duplicate email gives a clean error"); it is rate limited to make that hard to abuse.
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /api/auth
+    description: Through the gateway.
+tags:
+  - name: accounts
+    description: Registering and reading the caller's user.
+  - name: tokens
+    description: Signing in, refreshing, signing out, and the public keys.
+  - name: stream
+    description: One-time tickets for the SSE stream.
+security:
+  - bearer: []
+paths:
+  /register:
+    post:
+      tags: [accounts]
+      operationId: register
+      summary: Register a new trader
+      description: Creates a user with the `trader` role. The password is hashed with argon2id and never logged (E1.2).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              email: trader@example.org
+              password: correct-horse-battery
+      responses:
+        '201':
+          description: The user was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                email: trader@example.org
+                roles: [trader]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: The email is already registered.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:email-taken
+                title: The email is already registered
+                status: 409
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /login:
+    post:
+      tags: [tokens]
+      operationId: login
+      summary: Sign in
+      description: Returns an access token and sets the refresh cookie. A wrong password and an unknown email both return the same 401. The body has no length rules, so a short password also gets that 401, not a 400.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: trader@example.org
+              password: correct-horse-battery
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetRefreshCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                accessToken: eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJzdWIiOiIzZjFlIn0.c2lnbmF0dXJl
+                tokenType: Bearer
+                expiresIn: 900
+                userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                roles: [trader]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /refresh:
+    post:
+      tags: [tokens]
+      operationId: refresh
+      summary: Get a new access token
+      description: Uses the `pp_refresh` cookie, rotates it (the old one stops working) and returns a new access token. Two concurrent refreshes with one cookie give exactly one success (E1.5).
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: A new access token; the cookie is rotated.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetRefreshCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                accessToken: eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJzdWIiOiIzZjFlIn0.bmV3c2lnbmF0dXJl
+                tokenType: Bearer
+                expiresIn: 900
+                userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                roles: [trader]
+        '401':
+          description: The refresh token is missing, expired, revoked or already used. A reused token also revokes its whole family.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:refresh-invalid
+                title: The session has ended
+                status: 401
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /logout:
+    post:
+      tags: [tokens]
+      operationId: logout
+      summary: Sign out
+      description: Revokes the refresh token and clears the cookie. Safe to call twice.
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Signed out; the cookie is cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearRefreshCookie'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me:
+    get:
+      tags: [accounts]
+      operationId: getMe
+      summary: The signed-in user
+      responses:
+        '200':
+          description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                email: trader@example.org
+                roles: [trader]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /stream-ticket:
+    post:
+      tags: [stream]
+      operationId: createStreamTicket
+      summary: Get a one-time stream ticket
+      description: Returns a ticket valid for 30 seconds and one use, bound to the caller. The browser opens `/stream?ticket=…` with it, so the access token never appears in a URL (E1.6, E5.1). Rate limited per user.
+      responses:
+        '201':
+          description: A new ticket.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamTicket'
+              example:
+                ticket: tk_8f2b6c1e9d4a47f0b3c5e7a9d1f3b5c7
+                expiresAt: '2026-01-02T14:30:30Z'
+                expiresIn: 30
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /.well-known/jwks.json:
+    servers:
+      - url: /
+        description: Outside /api on purpose; also reachable directly inside the compose network.
+    get:
+      tags: [tokens]
+      operationId: getJwks
+      summary: Public keys for verifying access tokens
+      description: The JSON Web Key Set the gateway and other services cache to verify tokens locally (E1.4, E12.2). Keys rotate; consumers refetch when they see an unknown `kid`.
+      security: []
+      responses:
+        '200':
+          description: The current key set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jwks'
+              example:
+                keys:
+                  - kty: RSA
+                    kid: k1
+                    use: sig
+                    alg: RS256
+                    n: 0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W
+                    e: AQAB
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearer:
+      $ref: './common.yaml#/components/securitySchemes/bearer'
+    refreshCookie:
+      $ref: './common.yaml#/components/securitySchemes/refreshCookie'
+  headers:
+    SetRefreshCookie:
+      description: Sets `pp_refresh=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800`.
+      schema:
+        type: string
+    ClearRefreshCookie:
+      description: Clears the cookie with `pp_refresh=; Max-Age=0; Path=/api/auth`.
+      schema:
+        type: string
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+          writeOnly: true
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          maxLength: 128
+          writeOnly: true
+    Role:
+      type: string
+      enum: [trader, admin]
+    User:
+      type: object
+      additionalProperties: false
+      required: [userId, email, roles]
+      properties:
+        userId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    TokenResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresIn, userId, roles]
+      properties:
+        accessToken:
+          type: string
+          description: A signed JWT; `sub` is the user id (= the ledger account id, ADR-012).
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: Seconds until the access token expires (900).
+        userId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    StreamTicket:
+      type: object
+      additionalProperties: false
+      required: [ticket, expiresAt, expiresIn]
+      properties:
+        ticket:
+          type: string
+          pattern: '^tk_[A-Za-z0-9]{32}$'
+        expiresAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        expiresIn:
+          type: integer
+          description: Seconds (30).
+    Jwks:
+      type: object
+      additionalProperties: false
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, kid, use, alg]
+            properties:
+              kty:
+                type: string
+              kid:
+                type: string
+              use:
+                type: string
+                enum: [sig]
+              alg:
+                type: string
+              n:
+                type: string
+              e:
+                type: string
+              crv:
+                type: string
+              x:
+                type: string
+              y:
+                type: string
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+            errors:
+              password:
+                - must have at least 10 characters
+    InvalidCredentials:
+      description: The email or the password is wrong. The same response for an unknown email, on purpose.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:invalid-credentials
+            title: The email or password is wrong
+            status: 401
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Sign in to continue
+            status: 401
+    TooManyRequests:
+      description: Rate limited; retry after the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:rate-limited
+            title: Too many requests
+            status: 429
+    InternalError:
+      description: An unexpected error. No internals are exposed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500
+            traceId: 7f3c2a9e4b1d4c0e

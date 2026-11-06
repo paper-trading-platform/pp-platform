@@ -1,0 +1,626 @@
+openapi: 3.1.0
+info:
+  title: Market data API
+  version: 0.2.0
+  description: |
+    Instruments, latest prices, bars and watchlists (market-data/market-data-api, E4). Served behind
+    the gateway at `/api/market`. Instruments, prices and bars are public (Layer 1 has no login);
+    watchlists need a signed-in user.
+
+    Prices come from tick-writer's published read models (ADR-008): the latest-price keys and the
+    bar views. Prices are decimal strings with 8 decimals (ADR-010).
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /api/market
+    description: Through the gateway.
+tags:
+  - name: instruments
+    description: The instrument catalogue.
+  - name: prices
+    description: Latest prices and bars.
+  - name: watchlists
+    description: The caller's watchlists.
+security:
+  - bearer: []
+paths:
+  /instruments:
+    get:
+      tags: [instruments]
+      operationId: searchInstruments
+      summary: Search instruments
+      description: Prefix and fuzzy search on symbol and name, ordered by relevance then symbol (E4.1).
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text; omit to list all instruments by symbol.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of instruments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstrumentPage'
+              example:
+                items:
+                  - symbol: BTCUSDT
+                    name: Bitcoin / Tether
+                    exchange: BINANCE
+                    currency: USD
+                    tickSize: '0.01000000'
+                    status: active
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /instruments/{symbol}:
+    get:
+      tags: [instruments]
+      operationId: getInstrument
+      summary: One instrument with its latest price and day change
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SymbolPath'
+      responses:
+        '200':
+          description: The instrument.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstrumentDetail'
+              example:
+                symbol: BTCUSDT
+                name: Bitcoin / Tether
+                exchange: BINANCE
+                currency: USD
+                tickSize: '0.01000000'
+                status: active
+                latestPrice: '65432.10987654'
+                asOf: '2026-01-02T14:30:00Z'
+                dayChange: '-125.50000000'
+                dayChangeBps: -19
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /instruments/{symbol}/bars:
+    get:
+      tags: [prices]
+      operationId: getBars
+      summary: OHLC bars for one instrument
+      description: |
+        Bars from the 1-minute, 5-minute and 1-day views, always oldest first within a page (E4.4).
+        - With `from`: the page starts at `from` and goes forward, up to `limit` bars, ending before `to`.
+        - Without `from`: the page is the newest `limit` bars before `to` (what a chart shows first).
+        - `prevCursor` pages to older bars (scrolling left), `nextCursor` to newer ones; each encodes
+          a bar start and, when given, overrides `from` and `to`. Either is null when there is nothing
+          in that direction yet.
+        The newest bar may still be open: it has `final: false` and its values change until the bucket
+        ends; `nextCursor` never points past it.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SymbolPath'
+        - name: interval
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [1m, 5m, 1d]
+        - name: from
+          in: query
+          required: false
+          description: Earliest bar start (inclusive). Defaults to `limit` bars before `to`.
+          schema:
+            $ref: './common.yaml#/components/schemas/Timestamp'
+        - name: to
+          in: query
+          required: false
+          description: Latest bar start (exclusive). Defaults to now.
+          schema:
+            $ref: './common.yaml#/components/schemas/Timestamp'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 500
+        - $ref: './common.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of bars, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarPage'
+              example:
+                symbol: BTCUSDT
+                interval: 1m
+                items:
+                  - start: '2026-01-02T14:29:00Z'
+                    open: '65400.00000000'
+                    high: '65450.12000000'
+                    low: '65390.00000000'
+                    close: '65432.10987654'
+                    volume: '12.34567890'
+                    tradeCount: 418
+                    final: true
+                  - start: '2026-01-02T14:30:00Z'
+                    open: '65432.10987654'
+                    high: '65440.00000000'
+                    low: '65430.00000000'
+                    close: '65438.00000000'
+                    volume: '0.52000000'
+                    tradeCount: 17
+                    final: false
+                prevCursor: eyJiIjoiMjAyNi0wMS0wMlQwNjoxMDowMFoiLCJkIjoiYmFjayJ9
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /prices/latest:
+    get:
+      tags: [prices]
+      operationId: getLatestPrices
+      summary: Latest prices for up to 50 symbols
+      description: Unknown symbols are listed in `unknown` instead of failing the whole call (E4.3). A known symbol with no tick yet is also in `unknown`.
+      security: []
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          style: form
+          explode: false
+          description: Comma-separated symbols, for example `BTCUSDT,ETHUSDT`.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items:
+              $ref: './common.yaml#/components/schemas/Symbol'
+      responses:
+        '200':
+          description: The prices that exist, and the symbols that don't.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatestPrices'
+              example:
+                prices:
+                  - symbol: BTCUSDT
+                    price: '65432.10987654'
+                    tsUs: 1767364200000000
+                    seq: 1042
+                    asOf: '2026-01-02T14:30:00Z'
+                unknown: [NOPEUSDT]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /watchlists:
+    get:
+      tags: [watchlists]
+      operationId: listWatchlists
+      summary: The caller's watchlists
+      responses:
+        '200':
+          description: All of the caller's watchlists (at most 10, so no paging).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchlistList'
+              example:
+                items:
+                  - id: 6b2e9c41-7d3a-4f58-9e1b-2c4d6f8a0b13
+                    name: Majors
+                    symbols: [BTCUSDT, ETHUSDT]
+                    createdAt: '2026-01-02T10:00:00Z'
+                    updatedAt: '2026-01-02T10:05:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [watchlists]
+      operationId: createWatchlist
+      summary: Create a watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchlistInput'
+            example:
+              name: Majors
+              symbols: [BTCUSDT, ETHUSDT]
+      responses:
+        '201':
+          description: Created.
+          headers:
+            Location:
+              description: The new watchlist's URL.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watchlist'
+              example:
+                id: 6b2e9c41-7d3a-4f58-9e1b-2c4d6f8a0b13
+                name: Majors
+                symbols: [BTCUSDT, ETHUSDT]
+                createdAt: '2026-01-02T10:00:00Z'
+                updatedAt: '2026-01-02T10:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/LimitReached'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /watchlists/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: './common.yaml#/components/schemas/Uuid'
+    get:
+      tags: [watchlists]
+      operationId: getWatchlist
+      summary: One watchlist
+      description: Another user's watchlist gives 404, never 403, so ids leak nothing.
+      responses:
+        '200':
+          description: The watchlist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watchlist'
+              example:
+                id: 6b2e9c41-7d3a-4f58-9e1b-2c4d6f8a0b13
+                name: Majors
+                symbols: [BTCUSDT, ETHUSDT]
+                createdAt: '2026-01-02T10:00:00Z'
+                updatedAt: '2026-01-02T10:05:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [watchlists]
+      operationId: replaceWatchlist
+      summary: Replace a watchlist's name and symbols
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchlistInput'
+            example:
+              name: Majors
+              symbols: [BTCUSDT, ETHUSDT, SOLUSDT]
+      responses:
+        '200':
+          description: Replaced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watchlist'
+              example:
+                id: 6b2e9c41-7d3a-4f58-9e1b-2c4d6f8a0b13
+                name: Majors
+                symbols: [BTCUSDT, ETHUSDT, SOLUSDT]
+                createdAt: '2026-01-02T10:00:00Z'
+                updatedAt: '2026-01-02T11:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [watchlists]
+      operationId: deleteWatchlist
+      summary: Delete a watchlist
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearer:
+      $ref: './common.yaml#/components/securitySchemes/bearer'
+  parameters:
+    SymbolPath:
+      name: symbol
+      in: path
+      required: true
+      schema:
+        $ref: './common.yaml#/components/schemas/Symbol'
+  schemas:
+    Instrument:
+      type: object
+      additionalProperties: false
+      required: [symbol, name, exchange, currency, tickSize, status]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        name:
+          type: string
+        exchange:
+          type: string
+        currency:
+          type: string
+          enum: [USD]
+          description: The quote currency; USDT-quoted pairs are treated as USD.
+        tickSize:
+          $ref: './common.yaml#/components/schemas/Price8'
+        status:
+          type: string
+          enum: [active, disabled]
+    InstrumentDetail:
+      type: object
+      additionalProperties: false
+      required: [symbol, name, exchange, currency, tickSize, status, latestPrice, asOf, dayChange, dayChangeBps]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        name:
+          type: string
+        exchange:
+          type: string
+        currency:
+          type: string
+          enum: [USD]
+        tickSize:
+          $ref: './common.yaml#/components/schemas/Price8'
+        status:
+          type: string
+          enum: [active, disabled]
+        latestPrice:
+          description: Null when no tick has arrived yet.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Price8'
+            - type: 'null'
+        asOf:
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Timestamp'
+            - type: 'null'
+        dayChange:
+          description: Latest price minus the first price of the UTC day of the latest tick's time (the replay clock, not the wall clock); null without data.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/SignedPrice8'
+            - type: 'null'
+        dayChangeBps:
+          description: The day change in basis points of the day's first price, rounded toward zero.
+          type:
+            - integer
+            - 'null'
+    InstrumentPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instrument'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+    Bar:
+      type: object
+      additionalProperties: false
+      required: [start, open, high, low, close, volume, tradeCount, final]
+      properties:
+        start:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        open:
+          $ref: './common.yaml#/components/schemas/Price8'
+        high:
+          $ref: './common.yaml#/components/schemas/Price8'
+        low:
+          $ref: './common.yaml#/components/schemas/Price8'
+        close:
+          $ref: './common.yaml#/components/schemas/Price8'
+        volume:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        tradeCount:
+          type: integer
+          minimum: 0
+        final:
+          type: boolean
+          description: False only for the newest bar while its bucket is still open.
+    BarPage:
+      type: object
+      additionalProperties: false
+      required: [symbol, interval, items, prevCursor, nextCursor]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        interval:
+          type: string
+          enum: [1m, 5m, 1d]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bar'
+        prevCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+    LatestPrice:
+      type: object
+      additionalProperties: false
+      required: [symbol, price, tsUs, seq, asOf]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        price:
+          $ref: './common.yaml#/components/schemas/Price8'
+        tsUs:
+          $ref: './common.yaml#/components/schemas/TsUs'
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+        asOf:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    LatestPrices:
+      type: object
+      additionalProperties: false
+      required: [prices, unknown]
+      properties:
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/LatestPrice'
+        unknown:
+          type: array
+          items:
+            $ref: './common.yaml#/components/schemas/Symbol'
+    WatchlistInput:
+      type: object
+      additionalProperties: false
+      required: [name, symbols]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        symbols:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          items:
+            $ref: './common.yaml#/components/schemas/Symbol'
+    Watchlist:
+      type: object
+      additionalProperties: false
+      required: [id, name, symbols, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        symbols:
+          type: array
+          maxItems: 50
+          items:
+            $ref: './common.yaml#/components/schemas/Symbol'
+        createdAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        updatedAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    WatchlistList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/Watchlist'
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+            errors:
+              symbols:
+                - at most 50 symbols
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Sign in to continue
+            status: 401
+    NotFound:
+      description: No such resource for this caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:not-found
+            title: Not found
+            status: 404
+    LimitReached:
+      description: The caller already has 10 watchlists.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:limit-reached
+            title: Too many watchlists
+            status: 422
+            detail: A user can have at most 10 watchlists.
+    TooManyRequests:
+      description: Rate limited; retry after the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:rate-limited
+            title: Too many requests
+            status: 429
+    InternalError:
+      description: An unexpected error. No internals are exposed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500

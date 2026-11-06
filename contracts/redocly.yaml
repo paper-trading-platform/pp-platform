@@ -1,0 +1,23 @@
+# Redocly CLI config for contracts/openapi (E0.5). recommended-strict turns every rule into an error,
+# so `make test` fails on what would otherwise be a warning.
+extends:
+  - recommended-strict
+
+apis:
+  auth:
+    root: openapi/auth.yaml
+  market-data:
+    root: openapi/market-data.yaml
+  ledger:
+    root: openapi/ledger.yaml
+  ledger-internal:
+    root: openapi/ledger-internal.yaml
+  admin-replay:
+    root: openapi/admin-replay.yaml
+  stream:
+    root: openapi/stream.yaml
+    rules:
+      # The SSE message schemas (PriceEvent, OrderStreamEvent, ...) document the `data:` payloads.
+      # OpenAPI 3.1 can't attach a schema to individual text/event-stream messages (3.2's itemSchema
+      # can), so nothing references them; they are still the contract consumers code against.
+      no-unused-components: off

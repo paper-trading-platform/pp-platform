@@ -1,0 +1,729 @@
+openapi: 3.1.0
+info:
+  title: Ledger API
+  version: 0.2.0
+  description: |
+    The caller's paper-trading account: cash, orders, positions, P&L and history
+    (trading/ledger, E6 and E8). Served behind the gateway at `/api/ledger`. The account is always
+    the caller's own: its id is the access token's `sub` (account id = user id, ADR-012). Another
+    user's order gives 404, never 403.
+
+    Money, price and quantity are decimal strings (ADR-010): price and quantity have 8 decimals,
+    cash has 6 (micro-USD). Notional rounds against the trader.
+
+    `POST /orders` needs an `Idempotency-Key` header (E6.4). Keys are **scoped to the caller's
+    account** (the token's `sub`): the same key from another account is unrelated. Keys are kept for
+    24 hours. The same key with the same body replays the stored response with
+    `Idempotent-Replayed: true`. While the first request is still running, a duplicate gets 409.
+    The same key with a different body gets 422. Only accepted orders (201) are stored under the key;
+    a 400 or 422 is never stored, so a corrected retry with the same key can succeed.
+
+    Order status `rejected` (and the `OrderRejected` event) is only for an order that was accepted
+    and then rejected later; v0 never produces it. Validation and business-rule failures are 422
+    responses and create no order.
+
+    The internal API (ledger-internal.yaml) listens on a **separate port** (8081) that the gateway
+    never proxies; the public API is on 8080.
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /api/ledger
+    description: Through the gateway.
+tags:
+  - name: account
+    description: Cash and equity.
+  - name: orders
+    description: Placing, reading and cancelling orders.
+  - name: portfolio
+    description: Positions, P&L and history.
+security:
+  - bearer: []
+paths:
+  /account:
+    get:
+      tags: [account]
+      operationId: getAccount
+      summary: The caller's account summary
+      description: Cash, reserved cash, positions value and equity from one consistent read (E8.1). The first call creates the account with 100,000.000000 USD (E6.2). `cash` is free to spend; `reservedCash` is held for open limit buys; equity = cash + reservedCash + positionsValue. A position with no latest price yet is valued at its average cost.
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+              example:
+                accountId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                currency: USD
+                cash: '91916.307779'
+                reservedCash: '0.000000'
+                positionsValue: '8078.037593'
+                equity: '99994.345372'
+                asOf: '2026-01-02T14:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /orders:
+    post:
+      tags: [orders]
+      operationId: placeOrder
+      summary: Place a market or limit order
+      description: |
+        A market order fills at once at the latest price plus slippage, rounded against the
+        trader (E6.5). A limit order stays `open` and reserves cash (buy) or commits shares
+        (sell) until the order engine fills it or the caller cancels it (E6.8).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+            examples:
+              market:
+                summary: Market buy
+                value:
+                  type: market
+                  symbol: BTCUSDT
+                  side: buy
+                  quantity: '0.12345678'
+              limit:
+                summary: Limit sell
+                value:
+                  type: limit
+                  symbol: BTCUSDT
+                  side: sell
+                  quantity: '0.10000000'
+                  limitPrice: '70000.00000000'
+      responses:
+        '201':
+          description: The order was accepted. A market order is already filled.
+          headers:
+            Location:
+              description: The order's URL.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                type: market
+                symbol: BTCUSDT
+                side: buy
+                quantity: '0.12345678'
+                limitPrice: null
+                status: filled
+                reservedCash: null
+                reservedQuantity: null
+                fill:
+                  id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+                  price: '65477.91235346'
+                  quantity: '0.12345678'
+                  notional: '8083.692221'
+                  slippageBps: 7
+                  filledAt: '2026-01-02T14:30:00Z'
+                rejectReason: null
+                orderVersion: 2
+                createdAt: '2026-01-02T14:30:00Z'
+                updatedAt: '2026-01-02T14:30:00Z'
+        '200':
+          description: A completed duplicate of an earlier request with the same key and body; this is the stored response, replayed.
+          headers:
+            Idempotent-Replayed:
+              description: Always `true` on a replayed response.
+              schema:
+                type: string
+                enum: ['true']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                type: market
+                symbol: BTCUSDT
+                side: buy
+                quantity: '0.12345678'
+                limitPrice: null
+                status: filled
+                reservedCash: null
+                reservedQuantity: null
+                fill:
+                  id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+                  price: '65477.91235346'
+                  quantity: '0.12345678'
+                  notional: '8083.692221'
+                  slippageBps: 7
+                  filledAt: '2026-01-02T14:30:00Z'
+                rejectReason: null
+                orderVersion: 2
+                createdAt: '2026-01-02T14:30:00Z'
+                updatedAt: '2026-01-02T14:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A request with this key is still being processed. Retry later with the same key.
+          headers:
+            Retry-After:
+              description: Seconds to wait.
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:idempotency-in-flight
+                title: The same request is still in progress
+                status: 409
+        '422':
+          description: |
+            The order can't be placed, and nothing was stored (the key can be reused). `type` says why:
+            `idempotency-key-reused` (same key, different body), `insufficient-cash`,
+            `insufficient-position`, `unknown-symbol`, `instrument-disabled`, `invalid-tick-size`,
+            `no-price` (no latest price yet for a market order).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:insufficient-cash
+                title: Not enough cash for this order
+                status: 422
+                detail: The order needs 8083.692221 USD; 5000.000000 USD is available.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: The caller's orders, newest first
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+              example:
+                items:
+                  - id: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                    type: limit
+                    symbol: BTCUSDT
+                    side: sell
+                    quantity: '0.10000000'
+                    limitPrice: '70000.00000000'
+                    status: open
+                    reservedCash: null
+                    reservedQuantity: '0.10000000'
+                    fill: null
+                    rejectReason: null
+                    orderVersion: 1
+                    createdAt: '2026-01-02T14:31:00Z'
+                    updatedAt: '2026-01-02T14:31:00Z'
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /orders/{id}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: One of the caller's orders
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                type: limit
+                symbol: BTCUSDT
+                side: buy
+                quantity: '0.10000000'
+                limitPrice: '60000.00000000'
+                status: open
+                reservedCash: '6000.000000'
+                reservedQuantity: null
+                fill: null
+                rejectReason: null
+                orderVersion: 2
+                createdAt: '2026-01-02T14:31:00Z'
+                updatedAt: '2026-01-02T14:31:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /orders/{id}/cancel:
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Cancel an open limit order
+      description: Moves the order from `open` to `cancelled` and releases its reservation. A cancel racing a fill has exactly one winner (E6.9); the loser gets 409.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+                type: limit
+                symbol: BTCUSDT
+                side: buy
+                quantity: '0.10000000'
+                limitPrice: '60000.00000000'
+                status: cancelled
+                reservedCash: null
+                reservedQuantity: null
+                fill: null
+                rejectReason: null
+                orderVersion: 2
+                createdAt: '2026-01-02T14:31:00Z'
+                updatedAt: '2026-01-02T14:35:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The order is no longer open (already filled or cancelled).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:order-not-open
+                title: The order is no longer open
+                status: 409
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /positions:
+    get:
+      tags: [portfolio]
+      operationId: listPositions
+      summary: Open positions with unrealized P&L
+      description: Market value and unrealized P&L use the latest price, valued like a sale (rounded down, against the trader, ADR-010); they are null when no price exists yet (E8.2).
+      responses:
+        '200':
+          description: All non-zero positions (no paging; one per symbol).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionList'
+              example:
+                items:
+                  - symbol: BTCUSDT
+                    quantity: '0.12345678'
+                    reservedQuantity: '0.00000000'
+                    availableQuantity: '0.12345678'
+                    averageCost: '65477.91235346'
+                    marketPrice: '65432.10987654'
+                    marketValue: '8078.037593'
+                    unrealizedPnl: '-5.654628'
+                asOf: '2026-01-02T14:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pnl/realized:
+    get:
+      tags: [portfolio]
+      operationId: getRealizedPnl
+      summary: Realized P&L, by symbol and in total
+      description: Average-cost method; partial sells count (E8.3).
+      responses:
+        '200':
+          description: Realized P&L.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RealizedPnl'
+              example:
+                total: '120.500000'
+                items:
+                  - symbol: BTCUSDT
+                    realized: '120.500000'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /history:
+    get:
+      tags: [portfolio]
+      operationId: getHistory
+      summary: The caller's fills, newest first
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of fills (E8.4).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+              example:
+                items:
+                  - fillId: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+                    orderId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                    orderType: market
+                    symbol: BTCUSDT
+                    side: buy
+                    price: '65477.91235346'
+                    quantity: '0.12345678'
+                    notional: '8083.692221'
+                    filledAt: '2026-01-02T14:30:00Z'
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearer:
+      $ref: './common.yaml#/components/securitySchemes/bearer'
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A client-chosen key, unique per submit attempt and reused on retries of that attempt (E11.7). Scoped to the caller's account and kept for 24 hours; stored with the order in the same transaction (E6.4).
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9_-]+$'
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: './common.yaml#/components/schemas/Uuid'
+  schemas:
+    Account:
+      type: object
+      additionalProperties: false
+      required: [accountId, currency, cash, reservedCash, positionsValue, equity, asOf]
+      properties:
+        accountId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        currency:
+          type: string
+          enum: [USD]
+        cash:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        reservedCash:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        positionsValue:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        equity:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        asOf:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    OrderType:
+      type: string
+      enum: [market, limit]
+    OrderStatus:
+      type: string
+      enum: [open, filled, cancelled, rejected]
+    MarketOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [type, symbol, side, quantity]
+      properties:
+        type:
+          type: string
+          const: market
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        side:
+          $ref: './common.yaml#/components/schemas/Side'
+        quantity:
+          $ref: './common.yaml#/components/schemas/PositiveQty8'
+    LimitOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [type, symbol, side, quantity, limitPrice]
+      properties:
+        type:
+          type: string
+          const: limit
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        side:
+          $ref: './common.yaml#/components/schemas/Side'
+        quantity:
+          $ref: './common.yaml#/components/schemas/PositiveQty8'
+        limitPrice:
+          $ref: './common.yaml#/components/schemas/PositivePrice8'
+    OrderRequest:
+      oneOf:
+        - $ref: '#/components/schemas/MarketOrderRequest'
+        - $ref: '#/components/schemas/LimitOrderRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          market: '#/components/schemas/MarketOrderRequest'
+          limit: '#/components/schemas/LimitOrderRequest'
+    Fill:
+      type: object
+      additionalProperties: false
+      required: [id, price, quantity, notional, slippageBps, filledAt]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        price:
+          $ref: './common.yaml#/components/schemas/Price8'
+        quantity:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        notional:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        slippageBps:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          description: Slippage applied; 0 for limit fills.
+        filledAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    Order:
+      type: object
+      additionalProperties: false
+      required: [id, type, symbol, side, quantity, limitPrice, status, reservedCash, reservedQuantity, fill, rejectReason, orderVersion, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        type:
+          $ref: '#/components/schemas/OrderType'
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        side:
+          $ref: './common.yaml#/components/schemas/Side'
+        quantity:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        limitPrice:
+          description: Null for market orders.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Price8'
+            - type: 'null'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        reservedCash:
+          description: Cash held for an open limit buy; null otherwise.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/MoneyMicro'
+            - type: 'null'
+        reservedQuantity:
+          description: Quantity committed by an open limit sell; null otherwise.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Qty8'
+            - type: 'null'
+        fill:
+          description: Set once the order is filled; at most one fill per order.
+          oneOf:
+            - $ref: '#/components/schemas/Fill'
+            - type: 'null'
+        rejectReason:
+          description: A problem code when the status is `rejected`.
+          type:
+            - string
+            - 'null'
+        orderVersion:
+          type: integer
+          minimum: 1
+          description: Rises on every change of the order; equals `orderVersion` in `order-events` (E0.3), so clients can reconcile REST and stream state.
+        createdAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        updatedAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+    Position:
+      type: object
+      additionalProperties: false
+      required: [symbol, quantity, reservedQuantity, availableQuantity, averageCost, marketPrice, marketValue, unrealizedPnl]
+      properties:
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        quantity:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        reservedQuantity:
+          description: Committed by open limit sells.
+          $ref: './common.yaml#/components/schemas/Qty8'
+        availableQuantity:
+          description: quantity minus reservedQuantity; what a new sell can use.
+          $ref: './common.yaml#/components/schemas/Qty8'
+        averageCost:
+          $ref: './common.yaml#/components/schemas/Price8'
+        marketPrice:
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Price8'
+            - type: 'null'
+        marketValue:
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/MoneyMicro'
+            - type: 'null'
+        unrealizedPnl:
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/MoneyMicro'
+            - type: 'null'
+    PositionList:
+      type: object
+      additionalProperties: false
+      required: [items, asOf]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Position'
+        asOf:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    RealizedPnl:
+      type: object
+      additionalProperties: false
+      required: [total, items]
+      properties:
+        total:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [symbol, realized]
+            properties:
+              symbol:
+                $ref: './common.yaml#/components/schemas/Symbol'
+              realized:
+                $ref: './common.yaml#/components/schemas/MoneyMicro'
+    HistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [fillId, orderId, orderType, symbol, side, price, quantity, notional, filledAt]
+      properties:
+        fillId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        orderId:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        orderType:
+          $ref: '#/components/schemas/OrderType'
+        symbol:
+          $ref: './common.yaml#/components/schemas/Symbol'
+        side:
+          $ref: './common.yaml#/components/schemas/Side'
+        price:
+          $ref: './common.yaml#/components/schemas/Price8'
+        quantity:
+          $ref: './common.yaml#/components/schemas/Qty8'
+        notional:
+          $ref: './common.yaml#/components/schemas/MoneyMicro'
+        filledAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+    HistoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+  responses:
+    TooManyRequests:
+      description: Rate limited; retry after the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:rate-limited
+            title: Too many requests
+            status: 429
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+            errors:
+              quantity:
+                - must have exactly 8 decimals
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Sign in to continue
+            status: 401
+    NotFound:
+      description: No such order for this caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:not-found
+            title: Not found
+            status: 404
+    InternalError:
+      description: An unexpected error. No internals are exposed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500
