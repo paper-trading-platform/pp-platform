@@ -35,3 +35,13 @@ coverage/
 /identity-edge/
 /web/
 /wt-*/
+
+# Keys and credentials: never commit
+*_id
+*_id.pub
+id_rsa*
+id_ed25519*
+*.pem
+*.key
+*.p12
+*.pfx
