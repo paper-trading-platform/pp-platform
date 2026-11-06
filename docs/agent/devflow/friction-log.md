@@ -13,6 +13,30 @@ Format:
 - Status: open
 ```
 
+### 2026-11-06 The fresh-context review caught what the acceptance checks didn't (E0.5)
+- Symptom: E0.5 passed its 5 acceptance checks, but a fresh-context review found 3 high-severity contract problems:
+  - the internal ledger API was reachable through the gateway;
+  - the `Idempotency-Key` wasn't scoped per account;
+  - register revealed whether an email exists.
+
+  It also found 10 medium ones.
+- Evidence: the E0.5 Result section; the fixes are in commit `f686d69`.
+- Proposed fix: make the fresh-context review standard for every `spec` (contract) WP, not only for critical areas: contracts are where later critical WPs inherit mistakes. Add "who can reach this endpoint, and scoped to whom?" to the WP template's pitfalls for any API spec.
+- Candidate source: ECC reviewer agents (security-reviewer, code-reviewer); agent-kit `/feature-spec` threat check
+- Scope: general (agent-kit candidate)
+- Tool: Claude Code (Opus 5.5), reviewer = Claude subagent
+- Status: open
+
+### 2026-11-06 The contracts gate is slow, and an agent's JS patch script mangled `$'`
+- Symptom 1: `make test` in `contracts/` takes about 45 seconds, mostly 12 `npx redocly bundle` processes (two per API).
+- Symptom 2: an agent's Node patch script used `String.replace(a, b)` with regex patterns ending in `$'` inside `b`. JavaScript reads `$'` as "the text after the match", which corrupted `common.yaml`. Caught at once by the lint (hundreds of unresolved refs); the files were restored from git.
+- Proposed fix:
+  - bundle once with Redocly's Node API (`@redocly/openapi-core`) inside `check.mjs` instead of 12 CLI calls;
+  - agents should use `replace(a, () => b)` or `split/join` for literal text, or the editor tool.
+- Candidate source: new
+- Scope: project-only (the speed); general (the replace gotcha)
+- Status: open
+
 ### 2026-11-06 A private SSH key was committed and pushed by `git add -A`
 - Symptom: the owner's key pair (`pp-trade_id`, `pp-trade_id.pub`) sat untracked in the umbrella root. An agent's docs commit used `git add -A`, which staged both, and pushed them to pp-platform (private).
 - Evidence: commit 95a2155, replaced by 3dd47e1 with a force-push (owner's OK, 2026-11-06). The key is treated as compromised and the owner replaces it. GitHub may keep the old commit reachable by its SHA until its garbage collection runs; GitHub Support can purge it.
