@@ -1,6 +1,6 @@
 # Current state
 <!-- agent-kit 1.7: template CURRENT_STATE -->
-Updated: 2026-11-10
+Updated: 2026-11-10 (end of day)
 
 - Running: the E0.4 compose stack, all 6 services healthy (checked via `docker compose ps` on 2026-11-10); `make -C deploy down` stops it.
 - Last verified: 2026-11-10: E0.8 acceptance 5/5 (`make test` under `-race`, `make lint`, the two `make e2e` failure paths, empty diff outside the folder) and a fresh-context review with no findings. Same day: E0.4 acceptance 1 to 6 and `make test` 15 of 15 OK, with break-it cases for the `verify` modes. Earlier, 2026-11-06:
@@ -16,10 +16,10 @@ Updated: 2026-11-10
 - Half-done / uncommitted: none; local `main` = `origin/main` at the commit that contains this note. Local WP branches (`wp/E0.4-compose`, `wp/E0.8-smoke`, `wp/E0.12-permissions` and older) and the `wp/*-base` tags are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
-  - make `GH_TOKEN` visible to agent sessions (it was not set in this session's environment);
   - run E0.5's two hidden checks;
   - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
   - add the requirements document, and teammates' OSes.
+  - Later, not needed in layer 0 (owner decision 2026-11-10): a project-scoped fine-grained `GH_TOKEN` for agent sessions (how: [context.md](context.md), "Project-scoped token"). Agents use the owner's `gh` login until then.
   - Untried: whether Codex and Cursor load the skill copies.
 - Next step: `/wp E0.6` (umbrella CI, so `tools/e2e-smoke` is covered). E0.7, E6.3 and E7.1 are also Ready and independent; E6.3 and E7.1 can run in parallel in other tools, as the first agent comparison. Unverified: E0.4 on a machine other than the owner's Windows 11, and a first image pull. E0.8's live `make e2e` waits on Layer 3.

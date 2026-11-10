@@ -4,6 +4,14 @@ One entry per problem. Newest first. Write it at handoff, while the evidence is 
 
 Format:
 ```
+### 2026-11-10 A second agent re-ran a merge that was already done (E0.4)
+- Symptom: another session reported "E0.4 was not merged or pushed" and left `main` mid-`git merge --squash` with conflicts in four doc files, 17 minutes after E0.4 had been squash-merged and pushed as `d90a4ed`.
+- Evidence: `.git/SQUASH_MSG` present with no `MERGE_HEAD`; `git diff HEAD wp/E0.4-compose -- deploy` empty; the conflicts were the branch's older doc edits against newer `main`. Resolved with `git reset --merge` after backing the files up; nothing was lost.
+- Proposed fix: before merging a WP branch, check the WP spec status and `git log main --grep=<ID>`; `/wp` preflight should refuse a WP whose Status is Done. Parallel sessions should start from `git fetch` and read `CURRENT_STATE.md` on `main`, not from a stale hand-off message.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
 ### <YYYY-MM-DD> <short title>
 - Symptom: what happened, in one or two lines
 - Evidence: command output, file, WP, run record
