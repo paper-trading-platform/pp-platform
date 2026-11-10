@@ -12,7 +12,7 @@ Updated: 2026-11-10 (end of day)
   - **Ready:** E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
   - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI) and contracts/v0.3.0 (plus permissions, E0.12), all pushed to origin on 2026-11-10. The domain repos still pin v0.1.0.
-  - Release bundles (E0.10) and per-repo CI (E0.6, E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
+  - Release bundles are deferred (E0.10 decision, 2026-11-10); the per-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
 - Half-done / uncommitted: none; local `main` = `origin/main` at the commit that contains this note. Local WP branches (`wp/E0.4-compose`, `wp/E0.8-smoke`, `wp/E0.12-permissions` and older) and the `wp/*-base` tags are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
