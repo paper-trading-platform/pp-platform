@@ -118,6 +118,10 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.4 | Dev stack | Compose stack | `make up` starts one Kafka broker, two Postgres instances, TimescaleDB, Redis and object storage (MinIO). Health checks are green and the topics from E0.3 exist. | E0.1, E0.3 | M · infra ★ |
 | E0.5 | Contracts | OpenAPI v0 | OpenAPI files for auth, market data, ledger, admin replay and stream ticket. Lint passes. The error format and cursor pagination are defined once and reused. | E0.1 | M · spec |
 | E0.6 | CI | Minimal CI | A change in a folder builds, tests and lints that folder only. Contract lint runs. A broken schema fails the build. | E0.1 | S · infra |
+| E0.6-md | CI | CI for pp-market-data (pilot) | `make lint test`, the contract-pin check and a secret scan run on every pull request and push to `main`; the pin job needs the `CONTRACTS_READ_TOKEN` secret. | E0.6, E0.10 | S · infra |
+| E0.6-tr | CI | CI for pp-trading | The pilot's three workflows, for this repo. | E0.6-md | S · infra |
+| E0.6-ie | CI | CI for pp-identity-edge | The pilot's three workflows, for this repo. | E0.6-md | S · infra |
+| E0.6-web | CI | CI for pp-web | The pilot's three workflows, for this repo. | E0.6-md | S · infra |
 | E0.7 | Decisions | Undecided topics written down | Short decision notes for repo structure, testing strategy and branch rules, plus an open-questions list for deployment and CI/CD. Nothing here is decided today. | none | S · docs |
 | E0.8 | Verification | End-to-end smoke script | A script runs against the compose stack: registers a user, starts a replay, places a market order and checks the portfolio. It fails until Layer 3 exists, then serves as the acceptance check for Layer 3, E14a.6 and E14b.3. | E0.4, E0.5 | S · test ★ |
 | E0.9 | Decisions | Separate contracts and service repositories | Record the target multi-repository topology and contract conformance policy. It creates no repository, release or CI workflow. | E0.3 | M · docs |
