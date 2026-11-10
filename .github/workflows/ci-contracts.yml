@@ -1,0 +1,33 @@
+# umbrella component: contracts
+name: contracts
+
+on:
+  pull_request:
+    paths:
+      - 'contracts/**'
+      - '.github/workflows/ci-contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - '.github/workflows/ci-contracts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: contracts/.nvmrc
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+          package-manager-cache: false
+      - name: install
+        working-directory: contracts
+        run: npm ci
+      - name: lint and test
+        run: make -C contracts lint test

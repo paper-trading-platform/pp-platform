@@ -1,0 +1,32 @@
+# umbrella component: deploy
+name: deploy
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/ci-deploy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/ci-deploy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: env file
+        run: cp deploy/compose/.env.example deploy/compose/.env
+      - name: start the stack
+        run: make -C deploy up
+      - name: lint and test
+        run: make -C deploy lint test
+      - name: stop the stack
+        if: always()
+        run: make -C deploy down

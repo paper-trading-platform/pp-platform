@@ -1,0 +1,28 @@
+# umbrella component: tools/e2e-smoke
+name: e2e-smoke
+
+on:
+  pull_request:
+    paths:
+      - 'tools/e2e-smoke/**'
+      - '.github/workflows/ci-e2e-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/e2e-smoke/**'
+      - '.github/workflows/ci-e2e-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: tools/e2e-smoke/go.mod
+          cache: false
+      - name: lint and test
+        run: make -C tools/e2e-smoke lint test
