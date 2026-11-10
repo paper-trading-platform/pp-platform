@@ -7,7 +7,7 @@ Updated: 2026-11-10 (end of day)
   - E0.5: `make test` in `contracts/` passed (tick, event and OpenAPI checks, about 45 seconds), and all 5 acceptance checks passed.
   - Toolchain: Node 26.13 is now the nvm default (it was 18), plus .NET 10.0.403, Go 1.27.3, make 4.4.1, Python 3.13 and uv 0.9.
   - `make status` showed all five repos clean and in sync with the organization paper-trading-platform.
-- In flight: E0.10 (contract release bundles): spec written as Draft in `docs/wp/E0.10.md`, waiting for the owner's approval.
+- In flight: E0.10 (contract pins), spec rewritten to the minimal scope and Ready (owner decision 2026-11-10: no bundles, the tag is the release; E0.11 deferred with them).
   - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.6 (umbrella CI; hidden check pending, actionlint not run), E0.7 (open questions), E0.8, E0.9, E0.12 (permissions, ADR-016; hidden check pending). E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
   - **Ready:** E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
@@ -23,4 +23,4 @@ Updated: 2026-11-10 (end of day)
   - add the requirements document; every other undecided topic (teammates, data, deployment, deliverable) is in [open-questions.md](open-questions.md).
   - Later, not needed in layer 0 (owner decision 2026-11-10): a project-scoped fine-grained `GH_TOKEN` for agent sessions (how: [context.md](context.md), "Project-scoped token"). Agents use the owner's `gh` login until then.
   - Untried: whether Codex and Cursor load the skill copies.
-- Next step: the owner approves the E0.10 spec (set it Ready), then `/wp E0.10`. Then E0.11 (needs E0.10) and the per-repo CI WPs E0.6-md, E0.6-tr, E0.6-ie and E0.6-web (named in the E0.6 spec, no spec files yet; they need the `CONTRACTS_READ_TOKEN` secret the owner creates). Hidden checks and `GH_TOKEN` for agents are optional and deferred (owner decision 2026-11-10). E6.3 (critical, money) and E7.1 are Ready and independent. Unverified: E0.4 on a machine other than the owner's Windows 11. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.
+- Next step: `/wp E0.10`. Then the E0.11 compatibility report stays deferred, and the the per-repo CI WPs E0.6-md, E0.6-tr, E0.6-ie and E0.6-web (named in the E0.6 spec, no spec files yet; they need the `CONTRACTS_READ_TOKEN` secret the owner creates). Hidden checks and `GH_TOKEN` for agents are optional and deferred (owner decision 2026-11-10). E6.3 (critical, money) and E7.1 are Ready and independent. Unverified: E0.4 on a machine other than the owner's Windows 11. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.

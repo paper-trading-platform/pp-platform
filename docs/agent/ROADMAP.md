@@ -25,7 +25,7 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Now
 - [ ] Toolchain on teammates' machines: the owner's machine has .NET 10, Go 1.27, Node 26 (via nvm), make and uv (checked 2026-11-06; [context.md](context.md)).
-- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.4](../wp/E0.4.md), [E0.5](../wp/E0.5.md), [E0.6](../wp/E0.6.md), [E0.7](../wp/E0.7.md), [E0.8](../wp/E0.8.md) and [E0.9](../wp/E0.9.md) are Done; [E0.10](../wp/E0.10.md) is Draft, waiting for the owner's approval.
+- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.4](../wp/E0.4.md), [E0.5](../wp/E0.5.md), [E0.6](../wp/E0.6.md), [E0.7](../wp/E0.7.md), [E0.8](../wp/E0.8.md) and [E0.9](../wp/E0.9.md) are Done; [E0.10](../wp/E0.10.md) (contract pins, minimal scope) is Ready.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready; next E5.4, E3.1, E1.5, E11.5, E3.6 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
