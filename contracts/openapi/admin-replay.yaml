@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Replay admin API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Control of the historical replay (market-data/ingestion, E2.5). Served behind the gateway at
-    `/api/admin/replay`. Every operation needs a token with the `admin` role; the gateway rejects
-    trader tokens with 403 (E12.2).
+    `/api/admin/replay`. Every operation needs the permission `replay:control` (ADR-016; granted by
+    the `admin` role, in auth). The gateway answers 403 without it (E12.2), and ingestion checks it too.
 
     States: `idle` → `running` ⇄ `paused` → `stopped`; `stopped` → `running` starts a new replay.
     An illegal transition gives 409 with `urn:pptrade:problem:illegal-transition`.
@@ -14,12 +14,12 @@ info:
     url: https://github.com/paper-trading-platform/pp-platform
 servers:
   - url: /api/admin/replay
-    description: Through the gateway; admin role only.
+    description: Through the gateway; needs the permission replay:control.
 tags:
   - name: replay
     description: Start, pause, resume, stop and speed of the replay.
 security:
-  - bearer: []
+  - bearer: [replay:control]
 paths:
   /status:
     get:
@@ -246,7 +246,7 @@ components:
             title: Sign in to continue
             status: 401
     Forbidden:
-      description: The token has no `admin` role.
+      description: The token lacks the permission `replay:control`.
       content:
         application/problem+json:
           schema:

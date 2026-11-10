@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Market data API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Instruments, latest prices, bars and watchlists (market-data/market-data-api, E4). Served behind
     the gateway at `/api/market`. Instruments, prices and bars are public (Layer 1 has no login);

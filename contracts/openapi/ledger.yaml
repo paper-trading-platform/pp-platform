@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ledger API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     The caller's paper-trading account: cash, orders, positions, P&L and history
     (trading/ledger, E6 and E8). Served behind the gateway at `/api/ledger`. The account is always
@@ -10,6 +10,9 @@ info:
 
     Money, price and quantity are decimal strings (ADR-010): price and quantity have 8 decimals,
     cash has 6 (micro-USD). Notional rounds against the trader.
+
+    Authorization (ADR-016): placing and cancelling orders need the permission `orders:write`
+    (403 without it). Everything else needs any valid token, plus ownership.
 
     `POST /orders` needs an `Idempotency-Key` header (E6.4). Keys are **scoped to the caller's
     account** (the token's `sub`): the same key from another account is unrelated. Keys are kept for
@@ -69,6 +72,8 @@ paths:
     post:
       tags: [orders]
       operationId: placeOrder
+      security:
+        - bearer: ['orders:write']
       summary: Place a market or limit order
       description: |
         A market order fills at once at the latest price plus slippage, rounded against the
@@ -168,6 +173,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           description: A request with this key is still being processed. Retry later with the same key.
           headers:
@@ -283,6 +290,8 @@ paths:
     post:
       tags: [orders]
       operationId: cancelOrder
+      security:
+        - bearer: ['orders:write']
       summary: Cancel an open limit order
       description: Moves the order from `open` to `cancelled` and releases its reservation. A cancel racing a fill has exactly one winner (E6.9); the loser gets 409.
       parameters:
@@ -311,6 +320,8 @@ paths:
                 updatedAt: '2026-01-02T14:35:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -669,6 +680,17 @@ components:
         nextCursor:
           $ref: './common.yaml#/components/schemas/NextCursor'
   responses:
+    Forbidden:
+      description: The token lacks the permission this operation needs (ADR-016), for example a frozen account without `orders:write`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:forbidden
+            title: Missing permission
+            status: 403
+            detail: This operation needs the permission orders:write.
     TooManyRequests:
       description: Rate limited; retry after the `Retry-After` header.
       headers:

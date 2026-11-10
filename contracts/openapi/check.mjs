@@ -102,5 +102,31 @@ for (const n of PUBLIC) for (const p of Object.keys(docs[n]?.paths || {})) {
   if (p.startsWith("/internal") || internalPaths.includes(p)) errors.push(`${n}: exposes internal path ${p}`);
 }
 
+// 6. Permissions (ADR-016): every bearer scope is a catalogued Permission, never a role name; every
+//    operation that needs a permission documents its 403; admin replay and order writes need theirs.
+const catalogue = docs.auth?.components?.schemas?.User?.properties?.permissions?.items?.enum;
+if (!Array.isArray(catalogue) || catalogue.length === 0) errors.push("auth: User.permissions must reference the Permission enum");
+const ROLES = new Set(["trader", "admin"]);
+const scopesOf = (doc, op) => ("security" in op ? op.security : doc.security || []).flatMap((req) => req.bearer || []);
+for (const [name, doc] of Object.entries(docs)) {
+  for (const { path: p, method, op } of ops(doc)) {
+    const id = `${name} ${method.toUpperCase()} ${p}`;
+    const scopes = scopesOf(doc, op);
+    for (const s of scopes) {
+      if (ROLES.has(s)) errors.push(`${id}: security lists the role name "${s}"; use a permission (ADR-016)`);
+      else if (catalogue && !catalogue.includes(s)) errors.push(`${id}: permission "${s}" is not in the Permission enum`);
+    }
+    if (scopes.length > 0 && !op.responses?.["403"]) errors.push(`${id}: needs a permission but has no 403 response`);
+  }
+}
+const needs = (name, opId, perm) => {
+  const found = docs[name] && ops(docs[name]).find((o) => o.op.operationId === opId);
+  if (!found) { errors.push(`${name}: operation ${opId} missing`); return; }
+  if (!scopesOf(docs[name], found.op).includes(perm)) errors.push(`${name} ${opId}: must require ${perm}`);
+};
+for (const { op } of docs["admin-replay"] ? ops(docs["admin-replay"]) : []) needs("admin-replay", op.operationId, "replay:control");
+needs("ledger", "placeOrder", "orders:write");
+needs("ledger", "cancelOrder", "orders:write");
+
 if (errors.length) { for (const e of errors) console.error(`openapi check: ${e}`); process.exit(1); }
 console.log(`openapi check: ${Object.keys(docs).length} APIs, all structural checks passed`);

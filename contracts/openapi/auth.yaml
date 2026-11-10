@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Auth API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Users, sign-in, tokens and stream tickets (identity-edge/auth, E1). Served behind the
     gateway at `/api/auth`, except the key set, which sits outside `/api` on purpose at
@@ -10,6 +10,10 @@ info:
     Tokens: login returns a 15-minute access token in the body and sets a 7-day refresh token
     in the `pp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/api/auth). Each refresh
     rotates it; a reused refresh token is rejected (E1.5).
+
+    Authorization (ADR-016): the access token carries a `perms` claim mapped from the user's roles
+    in auth only. Gateway and services check permissions, never roles; `roles` is for display.
+    The seeded admin has roles `trader` and `admin`; new users get `trader`.
 
     A wrong password and an unknown email give the same 401, so login can't tell callers whether an
     email is registered (E1.3). Register does answer 409 for a taken email, as the roadmap asks
@@ -57,6 +61,7 @@ paths:
                 userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
                 email: trader@example.org
                 roles: [trader]
+                permissions: ['orders:write']
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -105,6 +110,7 @@ paths:
                 expiresIn: 900
                 userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
                 roles: [trader]
+                permissions: ['orders:write']
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -137,6 +143,7 @@ paths:
                 expiresIn: 900
                 userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
                 roles: [trader]
+                permissions: ['orders:write']
         '401':
           description: The refresh token is missing, expired, revoked or already used. A reused token also revokes its whole family.
           content:
@@ -176,15 +183,16 @@ paths:
       summary: The signed-in user
       responses:
         '200':
-          description: The caller.
+          description: The caller. The example is the seeded admin (E1.1), who can also trade.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
               example:
-                userId: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
-                email: trader@example.org
-                roles: [trader]
+                userId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                email: admin@example.org
+                roles: [trader, admin]
+                permissions: ['orders:write', 'replay:control']
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -285,11 +293,12 @@ components:
           writeOnly: true
     Role:
       type: string
+      description: For display only. Checks use permissions (ADR-016); the role-to-permission mapping lives in auth.
       enum: [trader, admin]
     User:
       type: object
       additionalProperties: false
-      required: [userId, email, roles]
+      required: [userId, email, roles, permissions]
       properties:
         userId:
           $ref: './common.yaml#/components/schemas/Uuid'
@@ -300,10 +309,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Role'
+        permissions:
+          type: array
+          uniqueItems: true
+          description: The permissions the caller's roles grant (the same as the token's `perms` claim).
+          items:
+            $ref: './common.yaml#/components/schemas/Permission'
     TokenResponse:
       type: object
       additionalProperties: false
-      required: [accessToken, tokenType, expiresIn, userId, roles]
+      required: [accessToken, tokenType, expiresIn, userId, roles, permissions]
       properties:
         accessToken:
           type: string
@@ -320,6 +335,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Role'
+        permissions:
+          type: array
+          uniqueItems: true
+          description: The token's `perms` claim, for the dashboard to show or hide controls (E11b.1). The server still checks every call.
+          items:
+            $ref: './common.yaml#/components/schemas/Permission'
     StreamTicket:
       type: object
       additionalProperties: false

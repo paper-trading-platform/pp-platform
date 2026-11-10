@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Stream API (SSE)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Live prices and the caller's order events as Server-Sent Events (identity-edge/stream-gateway,
     E5). The browser calls `/stream` directly, **not** through YARP and outside `/api` on purpose.

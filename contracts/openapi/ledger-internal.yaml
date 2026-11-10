@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ledger internal API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Endpoints the order engine (trading/order-engine, E7) calls on the ledger. **Never routed by the
     gateway**: the ledger serves them on a separate port, 8081, which the gateway never proxies (the
