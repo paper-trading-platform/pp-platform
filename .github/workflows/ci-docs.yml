@@ -17,5 +17,21 @@ jobs:
         with:
           node-version-file: contracts/.nvmrc
           package-manager-cache: false
+      - name: domain repos at the lock
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config --global url."https://x-access-token:${GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
+          const repos = JSON.parse(fs.readFileSync("repos.json", "utf8")).repos;
+          const lock = JSON.parse(fs.readFileSync("repos.lock.json", "utf8"));
+          for (const repo of repos) {
+            execFileSync("git", ["clone", "--branch", repo.branch, repo.url, repo.folder], { stdio: "inherit" });
+            execFileSync("git", ["checkout", "--detach", lock[repo.folder]], { cwd: repo.folder, stdio: "inherit" });
+          }
+          EOF
       - name: docs
         run: make docs
