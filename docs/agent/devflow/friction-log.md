@@ -4,6 +4,15 @@ One entry per problem. Newest first. Write it at handoff, while the evidence is 
 
 Format:
 ```
+### <YYYY-MM-DD> <short title>
+- Symptom: what happened, in one or two lines
+- Evidence: command output, file, WP, run record
+- Proposed fix: the smallest change that would have prevented it
+- Candidate source: agent-kit as is | ECC <piece> | new
+- Scope: project-only | general (agent-kit candidate)
+- Status: open
+```
+
 ### 2026-11-10 A CI recipe was documented without being run, and the failure message misled (E0.10, E0.6-md)
 - Symptom: E0.10 shipped a README recipe (a raw `git -c http.extraheader … clone`) that was never run, because the secret did not exist yet. The pilot CI then failed with `403 Write access to repository not granted` on a plain read, which looks like a permission-direction bug but meant the fine-grained token could not read pp-platform.
 - Evidence: pp-market-data PR #1 and #2 pin job logs; fixed on the token side (resource owner, repository access, Contents read-only, org approval) without changing the secret; the recipe was replaced by `actions/checkout`.
@@ -27,15 +36,6 @@ Format:
 - Candidate source: new
 - Scope: general (agent-kit candidate)
 - Status: open
-
-### <YYYY-MM-DD> <short title>
-- Symptom: what happened, in one or two lines
-- Evidence: command output, file, WP, run record
-- Proposed fix: the smallest change that would have prevented it
-- Candidate source: agent-kit as is | ECC <piece> | new
-- Scope: project-only | general (agent-kit candidate)
-- Status: open
-```
 
 ### 2026-11-10 The smoke spec's "six calls" does not name the portfolio reads (E0.8)
 - Symptom: the spec asks for a client of six calls, while step 7 needs cash and quantity, which the OpenAPI file puts on `GET /account` and `GET /positions`. Cursor, Grok 4.7, guessed both calls and a cash snapshot before the order.
