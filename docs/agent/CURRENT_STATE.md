@@ -19,7 +19,7 @@ Updated: 2026-11-10 (end of day)
   - run E0.5's two hidden checks;
   - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
-  - add the requirements document, and teammates' OSes.
+  - add the requirements document; every other undecided topic (teammates, data, deployment, deliverable) is in [open-questions.md](open-questions.md).
   - Later, not needed in layer 0 (owner decision 2026-11-10): a project-scoped fine-grained `GH_TOKEN` for agent sessions (how: [context.md](context.md), "Project-scoped token"). Agents use the owner's `gh` login until then.
   - Untried: whether Codex and Cursor load the skill copies.
 - Next step: E0.7, E6.3 or E7.1 (all Ready and independent; E6.3 and E7.1 can run in parallel in other tools, as the first agent comparison). Unverified: E0.4 on a machine other than the owner's Windows 11. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`, or the CI docs check fails.

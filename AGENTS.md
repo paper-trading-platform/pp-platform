@@ -33,6 +33,7 @@ Docs structure: agent-kit 1.7
 - Full build roadmap (every epic and WP): `docs/roadmap/build-roadmap.md`
 - WP specs and their template: `docs/wp/`
 - Requirements (placeholder until the owner adds them): `docs/requirements/`
+- Open questions (undecided, with defaults): `docs/agent/open-questions.md`
 - Product, users, non-goals: `docs/agent/product.md`
 - Project terms: `docs/agent/glossary.md`
 - Critical areas (extra care when changing): `docs/agent/critical.md`
