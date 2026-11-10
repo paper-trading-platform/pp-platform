@@ -40,7 +40,7 @@ Required tools ([ADR-004](decisions/ADR-004-toolchain-versions.md); each folder 
 
 **Project skills** (ours, not the kit's): `wp` lives in `.claude/skills/wp/`, which is the source. After editing it, run `make sync-skills` to copy it to `.agents/skills/wp/` for Codex. A kit refresh leaves it alone, because it isn't in `.agent-kit.json`.
 
-**Git hook:** run `make hooks` once per clone. It sets `core.hooksPath=.githooks`, whose pre-commit hook refuses WP code (contracts, deploy, services, tools, web, root Makefile) committed directly on `main`. Squash merges and docs commits are allowed.
+**Git hook:** run `make hooks` once per clone. It sets `core.hooksPath=.githooks`, whose pre-commit hook refuses WP code (contracts, deploy, services, tools, web, root Makefile) committed directly on `main`. Squash merges and docs commits are allowed. The same hook first runs the **secret scan** (E0.13, every branch, all five repos): it refuses a commit that adds a private key, a well-known token or a key-named file, never prints the secret, and fails closed if Node is missing. A known-fake fixture line can carry `secret-scan: allow`; there is no override variable. Details: `.githooks/README.md`.
 
 **When to refresh the copies:** whenever the kit changes on `marco/main` (for example a ported ECC piece, or a fix from the friction log). Nothing updates automatically. Run this from the repo root, with the kit checkout beside the project files:
 ```bash

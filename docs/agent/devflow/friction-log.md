@@ -105,7 +105,7 @@ Format:
 - Candidate source: ECC skills/security-scan; agent-kit hooks (pre-bash could flag `git add -A`)
 - Scope: general (agent-kit candidate)
 - Tool: Claude Code (Opus 5.5)
-- Status: triaged: kept (2026-11-10, priority 1): add a pre-commit secret scan to all five repos (follow-up WP "secret scan hook")
+- Status: done (2026-11-10): E0.13 added a pre-commit secret scan (private keys, well-known tokens, key-named files) to all five repos; CI gitleaks stays as the backstop
 
 ### 2026-11-05 check-docs reads backticked git tags as file paths
 - Symptom: a tag name such as contracts/v0.1.0 in backticks is reported as "path does not exist", so tag names must be written without backticks.

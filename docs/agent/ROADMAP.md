@@ -31,7 +31,6 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Next
 - [ ] Friction follow-ups from the first triage (2026-11-10, [friction log](devflow/friction-log.md)):
-  - priority 1: a pre-commit secret scan in all five repos, spec [E0.13](../wp/E0.13.md) (a private key was pushed once; CI only catches it after the push);
   - project skill and template update: the `wp` preflight refuses a Done WP and checks `git log main --grep=<ID>`, a `wp <ID> reopen` mode, the "not run" rule for recipes, one "Windows shell" note, and in the infra template "run every acceptance check before the first commit" plus the persistence-test pattern;
   - docs: fix the Redis/MinIO rows in the build roadmap and add a grep check to `make docs`;
   - experiments: a standard fresh-context review for every contract WP (try on the next one), and the first E6.3 and E7.1 comparison with this project's own protocol;
@@ -47,6 +46,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md) (the first friction-log triage was done on 2026-11-10).
 
 ## Done
+- [x] E0.13 pre-commit secret scan in all five repos ([E0.13](../wp/E0.13.md)): acceptance 9/9, 36 tests per repo, 2 high review findings fixed: 2026-11-10
 - [x] Layer 0 closed: E0.10 contract pins (`make -C contracts check-pins`), E0.7 open questions, E0.6 umbrella CI and E0.6-md/tr/ie/web domain-repo CI (lint and test, contract pin, secret scan): 2026-11-10
 - [x] E0.12: permissions in tokens and operations ([ADR-016](decisions/ADR-016-roles-mapped-to-permissions.md)); contracts/v0.3.0 (git tag): 2026-11-10
 - [x] E0.8 end-to-end smoke test: Go module in `tools/e2e-smoke`, ADR-010 notional checks, HTTP client, smoke run that fails at the first missing step; acceptance 5/5, hidden 0/1 pending the owner: 2026-11-10
