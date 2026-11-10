@@ -14,7 +14,7 @@ INVALID_CASES := \
 # OpenAPI files linted and checked by `make openapi` (E0.5); names match redocly.yaml `apis`.
 OPENAPI_APIS := auth market-data ledger ledger-internal admin-replay stream
 
-.PHONY: test lint generate-samples openapi
+.PHONY: test lint generate-samples openapi check-pins
 
 generate-samples:
 	@node ticks/generate-samples.mjs
@@ -42,6 +42,7 @@ test:
 	done; \
 	echo "all invalid tick datasets rejected"
 	@node events/validate.mjs
+	@node --test release/*.test.mjs
 	@$(MAKE) --no-print-directory openapi
 
 # Strict lint (every rule an error, examples validated against their schemas), then two bundles per
@@ -59,3 +60,8 @@ lint:
 	@node --check ticks/validate.mjs
 	@node --check events/validate.mjs
 	@node --check openapi/check.mjs
+	@node --check release/check-pins.mjs
+
+# Every domain repo's contracts.version must be one exact `contracts/vX.Y.Z` naming an existing tag (E0.10).
+check-pins:
+	@node release/check-pins.mjs

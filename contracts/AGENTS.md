@@ -19,6 +19,7 @@ contracts/
   read-models/  latest-price key and bar views published by tick-writer   (E0.3, ADR-008)
   openapi/      common, auth, market-data, ledger, ledger-internal, admin-replay, stream   (E0.5)
   package.json  pinned Node tooling (ajv, Redocly CLI); validators use Node built-ins where possible
+  release/      check-pins.mjs: validates every domain repo's contracts.version   (E0.10)
   Makefile      lint and validate everything
 ```
 
@@ -28,11 +29,12 @@ contracts/
 | E0.2 ★ | Tick file format ([spec](../docs/wp/E0.2.md)) | E0.1 |
 | E0.3 ★ | Kafka event schemas and read models ([spec](../docs/wp/E0.3.md)) | E0.1 |
 | E0.5 | OpenAPI v0 ([spec](../docs/wp/E0.5.md)) | E0.1 |
+| E0.10 | Contract pins ([spec](../docs/wp/E0.10.md)) | E0.9 |
 
 Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0-foundations).
 
 ## Folder rules
-- **Releases:** a git tag `contracts/vX.Y.Z` on the umbrella is an immutable contract release. Domain repos pin one in their `contracts.version` ([ADR-015](../docs/agent/decisions/ADR-015-domain-repos-with-umbrella.md)). A change merged here reaches consumers only through a new tag and a pin bump in each domain repo. `contracts/v0.1.0` = E0.2 and E0.3.
+- **Releases:** a git tag `contracts/vX.Y.Z` on the umbrella is an immutable contract release. Domain repos pin one in their `contracts.version` ([ADR-015](../docs/agent/decisions/ADR-015-domain-repos-with-umbrella.md)). A pin is one exact line `contracts/vX.Y.Z` (no range or suffix); `make check-pins` checks every repo's pin, and the CI recipe is in [README.md](README.md). A change merged here reaches consumers only through a new tag and a pin bump in each domain repo. `contracts/v0.1.0` = E0.2 and E0.3.
 - No code that another folder imports. Generators run in the consuming folder.
 - Conventions: [ADR-012](../docs/agent/decisions/ADR-012-contract-conventions.md) (decimal strings, JSON events, CSV.gz ticks, account id = user id).
 - Money and quantity are integers with an explicit scale in every schema: price and quantity at scale 8, cash in micro-USD at scale 6 ([ADR-010](../docs/agent/decisions/ADR-010-money-representation.md)). Times are UTC, and ticks use microseconds.
