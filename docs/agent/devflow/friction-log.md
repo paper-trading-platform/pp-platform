@@ -4,6 +4,14 @@ One entry per problem. Newest first. Write it at handoff, while the evidence is 
 
 Format:
 ```
+### 2026-11-10 The build roadmap still names Redis and MinIO after ADR-011 chose Valkey and SeaweedFS
+- Symptom: `docs/roadmap/build-roadmap.md` (E0.4 and E14a.5 rows, and the E0.4 test-mode line) says Redis and MinIO, while ADR-011, the E0.4 spec and the running stack use Valkey and SeaweedFS.
+- Evidence: build-roadmap.md lines 74, 118 and 292 against ADR-011 and `deploy/compose/docker-compose.yml`.
+- Proposed fix: update those three rows in a docs pass (docs-check does not catch product-name drift); consider a grep check for `Redis|MinIO` outside ADR-011 in `make docs`.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
 ### 2026-11-10 A second agent re-ran a merge that was already done (E0.4)
 - Symptom: another session reported "E0.4 was not merged or pushed" and left `main` mid-`git merge --squash` with conflicts in four doc files, 17 minutes after E0.4 had been squash-merged and pushed as `d90a4ed`.
 - Evidence: `.git/SQUASH_MSG` present with no `MERGE_HEAD`; `git diff HEAD wp/E0.4-compose -- deploy` empty; the conflicts were the branch's older doc edits against newer `main`. Resolved with `git reset --merge` after backing the files up; nothing was lost.
