@@ -13,6 +13,22 @@ Format:
 - Status: open
 ```
 
+### 2026-11-10 The smoke spec's "six calls" does not name the portfolio reads (E0.8)
+- Symptom: the spec asks for a client of six calls, while step 7 needs cash and quantity, which the OpenAPI file puts on `GET /account` and `GET /positions`. Cursor, Grok 4.7, guessed both calls and a cash snapshot before the order.
+- Evidence: `docs/wp/E0.8.md` "What to build" item 3 and step 7; `contracts/openapi/ledger.yaml`.
+- Proposed fix: list the operations in the spec, including the account read that captures cash before the buy.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
+### 2026-11-10 The WP commit example is bash, and this shell is PowerShell (E0.8)
+- Symptom: `git commit -m "$(cat <<'EOF'..."` failed before git ran (`The '<' operator is reserved for future use`). Cursor, Grok 4.7, retried with a PowerShell here-string.
+- Evidence: ParserError `MissingFileSpecification` on that command during the E0.8 commit.
+- Proposed fix: in the project `wp` skill, show the PowerShell here-string next to the bash heredoc.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
 ### 2026-11-09 A "data survives restart" claim was never tested, and the volume was empty (E0.4)
 - Symptom: the committed E0.4 compose file mounted the Kafka volume at a path Kafka does not write to, so every `make down` lost all topics (they were silently recreated by `kafka-init`). `make test` stayed green because it only checks that things exist, not that they persisted.
 - Evidence: topic IDs changed across `make down && make up`; Kafka's real data dir was `/tmp/kafka-logs` (`find / -name meta.properties`); acceptance check 4 of the spec is the check that exposes it, and had not been run before the first commit. Fixed in `docker-compose.yml` and `docker-compose.local.yml`. A first attempt at the comparison passed vacuously because the capture was empty (a path mangled by Git Bash); a non-empty guard caught it.

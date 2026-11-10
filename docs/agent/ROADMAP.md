@@ -12,7 +12,7 @@ The short version, for the owner and for agents. Each line links to where the de
 ## Layers
 | Layer | You can run | Epics, with folder links | Status |
 |---|---|---|---|
-| 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | skeleton in place; E0.1 to E0.3 done |
+| 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | E0.1 to E0.5, E0.8 and E0.9 done; E0.6 and E0.7 still open |
 | 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../market-data/dataset-prep/AGENTS.md), E2 [ingestion](../../market-data/ingestion/AGENTS.md), E3 [tick-writer](../../market-data/tick-writer/AGENTS.md), E4 [market-data-api](../../market-data/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
 | 2 Live and personal | register, log in, live watchlist | E1 [auth](../../identity-edge/auth/AGENTS.md), E12 [gateway](../../identity-edge/gateway/AGENTS.md), E5 [stream-gateway](../../identity-edge/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
 | **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../trading/ledger/AGENTS.md), E11.7, E11.9 | not started |
@@ -25,7 +25,7 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Now
 - [ ] Toolchain on teammates' machines: the owner's machine has .NET 10, Go 1.27, Node 26 (via nvm), make and uv (checked 2026-11-06; [context.md](context.md)).
-- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.4](../wp/E0.4.md), [E0.5](../wp/E0.5.md) and [E0.9](../wp/E0.9.md) are Done; [E0.6](../wp/E0.6.md), [E0.7](../wp/E0.7.md) and [E0.8](../wp/E0.8.md) are Ready.
+- [ ] Layer 0 specs written: [E0.1](../wp/E0.1.md), [E0.2](../wp/E0.2.md), [E0.3](../wp/E0.3.md), [E0.4](../wp/E0.4.md), [E0.5](../wp/E0.5.md), [E0.8](../wp/E0.8.md) and [E0.9](../wp/E0.9.md) are Done; [E0.6](../wp/E0.6.md) and [E0.7](../wp/E0.7.md) are Ready.
 - [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready; next E5.4, E3.1, E1.5, E11.5, E3.6 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
@@ -41,6 +41,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] E0.8 end-to-end smoke test: Go module in `tools/e2e-smoke`, ADR-010 notional checks, HTTP client, smoke run that fails at the first missing step; acceptance 5/5, hidden 0/1 pending the owner: 2026-11-10
 - [x] E0.5 OpenAPI v0: seven OpenAPI 3.1 files, strict Redocly lint plus structural checks, fresh-context review fixed (3 high); acceptance 5/5, hidden 0/2 pending the owner; released as contracts/v0.2.0 (local tag): 2026-11-06
 - [x] GitHub: five private repos moved into the organization paper-trading-platform; team core (write); remotes and repos.json updated: 2026-11-05
 - [x] Repo split ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): pp-platform umbrella plus pp-market-data, pp-trading, pp-identity-edge and pp-web as local repos inside it; `repos.json`, `scripts/repos.mjs`, `make clone, pull, status, lock, checkout-lock, hooks`; per-repo hooks; `/wp` is multi-repo; contracts tagged contracts/v0.1.0 (git tag): 2026-11-05

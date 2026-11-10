@@ -1,25 +1,26 @@
 # Current state
 <!-- agent-kit 1.7: template CURRENT_STATE -->
-Updated: 2026-11-09
+Updated: 2026-11-10
 
-- Running: the E0.4 compose stack (healthy on 2026-11-10; `make -C deploy down` stops it).
-- Last verified: 2026-11-10: E0.4 acceptance 1 to 6 and `make test` 15 of 15 OK, with break-it cases for the `verify` modes. Earlier, 2026-11-06:
+- Running: the E0.4 compose stack, all 6 services healthy (checked via `docker compose ps` on 2026-11-10); `make -C deploy down` stops it.
+- Last verified: 2026-11-10: E0.8 acceptance 5/5 (`make test` under `-race`, `make lint`, the two `make e2e` failure paths, empty diff outside the folder) and a fresh-context review with no findings. Same day: E0.4 acceptance 1 to 6 and `make test` 15 of 15 OK, with break-it cases for the `verify` modes. Earlier, 2026-11-06:
   - E0.5: `make test` in `contracts/` passed (tick, event and OpenAPI checks, about 45 seconds), and all 5 acceptance checks passed.
   - Toolchain: Node 26.13 is now the nvm default (it was 18), plus .NET 10.0.403, Go 1.27.3, make 4.4.1, Python 3.13 and uv 0.9.
   - `make status` showed all five repos clean and in sync with the organization paper-trading-platform.
 - In flight: none.
-  - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.9. E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.9 has an owner review pending.
-  - **Ready:** E0.6, E0.7, E0.8, E6.3 (critical area: money), E7.1.
+  - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.8, E0.9. E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
+  - **Ready:** E0.6, E0.7, E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
   - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI), both local git tags, not pushed. The domain repos still pin v0.1.0.
   - Release bundles (E0.10) and per-repo CI (E0.6, E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
-- Half-done / uncommitted: none. The WP branch `wp/E0.4-compose` is kept until the owner says to delete it.
+- Half-done / uncommitted: none. Local `main` includes `7489ad2` (E0.8). The local branches `wp/E0.4-compose` and `wp/E0.8-smoke`, and tags `wp/E0.4-base` and `wp/E0.8-base`, are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
   - make `GH_TOKEN` visible to agent sessions (it was not set in this session's environment);
   - push the contract tags if wanted;
   - run E0.5's two hidden checks;
+  - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
   - add the requirements document, and teammates' OSes.
   - Untried: whether Codex and Cursor load the skill copies.
-- Next step: E0.8 (smoke test) is unblocked. E0.6, E0.7, E6.3 and E7.1 are independent; E6.3 and E7.1 can run in parallel in other tools, as the first agent comparison.
+- Next step: `/wp E0.6` (umbrella CI, so `tools/e2e-smoke` is covered). E0.7, E6.3 and E7.1 are also Ready and independent; E6.3 and E7.1 can run in parallel in other tools, as the first agent comparison. Unverified: E0.4 on a machine other than the owner's Windows 11, and a first image pull. E0.8's live `make e2e` waits on Layer 3.
