@@ -42,7 +42,7 @@ flowchart TB
 | identity-edge/stream-gateway | pp-identity-edge | SSE fan-out of prices and order events (E5, Go). Skeleton only | `identity-edge/stream-gateway/AGENTS.md` |
 | trading/order-engine | pp-trading | Limit-order book and trigger loop (E7, Go). Skeleton only | `trading/order-engine/AGENTS.md` |
 | identity-edge/auth | pp-identity-edge | Users, JWT, refresh rotation, stream tickets (E1, .NET). Skeleton only | `identity-edge/auth/AGENTS.md` |
-| identity-edge/gateway | pp-identity-edge | YARP routing, token and role checks, CORS (E12, .NET). Skeleton only | `identity-edge/gateway/AGENTS.md` |
+| identity-edge/gateway | pp-identity-edge | YARP routing, token and permission checks, CORS (E12, .NET). Skeleton only | `identity-edge/gateway/AGENTS.md` |
 | market-data/market-data-api | pp-market-data | Instruments, latest prices, bars, watchlists (E4, .NET). Skeleton only | `market-data/market-data-api/AGENTS.md` |
 | trading/ledger | pp-trading | Accounts, orders, fills, positions, outbox, portfolio (E6, E8, E16, .NET). Skeleton only | `trading/ledger/AGENTS.md` |
 | trading/leaderboard | pp-trading | Rankings (E10, .NET, Extended). Skeleton only | `trading/leaderboard/AGENTS.md` |
@@ -65,7 +65,8 @@ None run yet. The flows that will matter most, each documented when it ships: re
 
 ## Security model
 Not built yet. Decided boundaries:
-- the gateway verifies JWTs locally with auth's public keys and enforces the `admin` role on admin routes;
+- authorization uses permissions, not roles ([ADR-016](decisions/ADR-016-roles-mapped-to-permissions.md)). Auth maps roles to a `perms` claim in the JWT. The gateway verifies the JWT locally with auth's public keys and enforces each route's permission (for example `replay:control` on admin routes), and the owning service checks it again;
+- ownership is always checked by the owning service, and no permission grants access to another user's data;
 - SSE uses one-time tickets, never a JWT in a URL;
 - every ledger endpoint checks that the order or account belongs to the caller;
 - internal endpoints (the fill and snapshot endpoints for the order engine) are not routed by the gateway.

@@ -41,6 +41,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
 
 ## Done
+- [x] E0.12: permissions in tokens and operations ([ADR-016](decisions/ADR-016-roles-mapped-to-permissions.md)); contracts/v0.3.0 (git tag): 2026-11-10
 - [x] E0.8 end-to-end smoke test: Go module in `tools/e2e-smoke`, ADR-010 notional checks, HTTP client, smoke run that fails at the first missing step; acceptance 5/5, hidden 0/1 pending the owner: 2026-11-10
 - [x] E0.5 OpenAPI v0: seven OpenAPI 3.1 files, strict Redocly lint plus structural checks, fresh-context review fixed (3 high); acceptance 5/5, hidden 0/2 pending the owner; released as contracts/v0.2.0 (local tag): 2026-11-06
 - [x] GitHub: five private repos moved into the organization paper-trading-platform; team core (write); remotes and repos.json updated: 2026-11-05

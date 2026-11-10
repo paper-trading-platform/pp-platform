@@ -24,6 +24,7 @@
 | Layer | One of six build stages (0 to 5), each ending in something runnable | [ROADMAP.md](ROADMAP.md) |
 | Micro-USD | The ledger's cash unit: 0.000001 USD, stored as a `long`; prices and quantities use 8 decimals | [ADR-010](decisions/ADR-010-money-representation.md) |
 | Outbox | A table written in the same transaction as an order change; a relay publishes its rows to Kafka afterwards, so a crash never loses an event | E6.6 |
+| Permission | A named right in the access token's `perms` claim, such as `orders:write` or `replay:control`; auth maps roles to permissions, and every check uses permissions, never roles | [ADR-016](decisions/ADR-016-roles-mapped-to-permissions.md), `contracts/openapi/common.yaml` |
 | Paper trading | Trading with virtual money against real prices; nothing reaches a real market | [product.md](product.md) |
 | Pinned contract version | The exact immutable contracts release a service repository declares and tests against; upgrading it is a deliberate service change | planned: E0.10 and service adoption WPs |
 | ponytail | An optional, per-person agent plugin that makes the agent write the smallest complete change; levels lite, full and ultra, or off | [devflow/working-modes.md](devflow/working-modes.md) |

@@ -18,10 +18,10 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Confirmed by the owner: 2026-11-03 (stated in the build roadmap)
 
 ## Identity and tokens
-- Where: `identity-edge/auth/` (E1), the token and role checks in `identity-edge/gateway/` (E12.2), ticket consumption in `identity-edge/stream-gateway/` (E5.1)
+- Where: `identity-edge/auth/` (E1), the token and permission checks in `identity-edge/gateway/` (E12.2), ticket consumption in `identity-edge/stream-gateway/` (E5.1)
 - Why it's critical: security. It decides who can reach which account and the admin replay controls.
 - Blast radius: any user's orders and portfolio, and the admin controls.
-- Invariants: passwords hashed with argon2id and never logged; refresh tokens stored hashed and rotated, with reuse rejected; a wrong password and an unknown email look identical; tickets are one-time; admin routes reject trader tokens; ownership is checked on every ledger endpoint.
+- Invariants: checks use permissions from the token's `perms` claim, never role names, and no permission reaches another user's data ([ADR-016](decisions/ADR-016-roles-mapped-to-permissions.md)); passwords hashed with argon2id and never logged; refresh tokens stored hashed and rotated, with reuse rejected; a wrong password and an unknown email look identical; tickets are one-time; admin routes reject trader tokens; ownership is checked on every ledger endpoint.
 - Extra rules for changes:
   - never the tiny lane;
   - negative tests for every forbidden action; the break-it check is mandatory;

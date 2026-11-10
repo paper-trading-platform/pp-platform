@@ -8,10 +8,10 @@ Updated: 2026-11-10
   - Toolchain: Node 26.13 is now the nvm default (it was 18), plus .NET 10.0.403, Go 1.27.3, make 4.4.1, Python 3.13 and uv 0.9.
   - `make status` showed all five repos clean and in sync with the organization paper-trading-platform.
 - In flight: none.
-  - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.8, E0.9. E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
+  - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.8, E0.9, E0.12 (permissions, ADR-016; hidden check pending). E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
   - **Ready:** E0.6, E0.7, E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
-  - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI), both local git tags, not pushed. The domain repos still pin v0.1.0.
+  - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI) and contracts/v0.3.0 (plus permissions, E0.12), all local git tags, not pushed. The domain repos still pin v0.1.0.
   - Release bundles (E0.10) and per-repo CI (E0.6, E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
 - Half-done / uncommitted: none. Local `main` includes `7489ad2` (E0.8). The local branches `wp/E0.4-compose` and `wp/E0.8-smoke`, and tags `wp/E0.4-base` and `wp/E0.8-base`, are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
