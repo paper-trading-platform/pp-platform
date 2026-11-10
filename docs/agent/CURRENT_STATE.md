@@ -11,13 +11,12 @@ Updated: 2026-11-10
   - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.8, E0.9, E0.12 (permissions, ADR-016; hidden check pending). E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
   - **Ready:** E0.6, E0.7, E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
-  - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI) and contracts/v0.3.0 (plus permissions, E0.12), all local git tags, not pushed. The domain repos still pin v0.1.0.
+  - Contract releases: contracts/v0.1.0 (ticks and events) and contracts/v0.2.0 (plus OpenAPI) and contracts/v0.3.0 (plus permissions, E0.12), all pushed to origin on 2026-11-10. The domain repos still pin v0.1.0.
   - Release bundles (E0.10) and per-repo CI (E0.6, E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
-- Half-done / uncommitted: none. Local `main` includes `7489ad2` (E0.8). The local branches `wp/E0.4-compose` and `wp/E0.8-smoke`, and tags `wp/E0.4-base` and `wp/E0.8-base`, are kept, not pushed, until the owner says to delete them.
+- Half-done / uncommitted: none; local `main` = `origin/main` at the commit that contains this note. Local WP branches (`wp/E0.4-compose`, `wp/E0.8-smoke`, `wp/E0.12-permissions` and older) and the `wp/*-base` tags are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
   - make `GH_TOKEN` visible to agent sessions (it was not set in this session's environment);
-  - push the contract tags if wanted;
   - run E0.5's two hidden checks;
   - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
