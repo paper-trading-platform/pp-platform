@@ -30,6 +30,12 @@ The short version, for the owner and for agents. Each line links to where the de
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
 ## Next
+- [ ] Friction follow-ups from the first triage (2026-11-10, [friction log](devflow/friction-log.md)):
+  - priority 1: a pre-commit secret scan in all five repos (a private key was pushed once; CI only catches it after the push);
+  - project skill and template update: the `wp` preflight refuses a Done WP and checks `git log main --grep=<ID>`, a `wp <ID> reopen` mode, the "not run" rule for recipes, one "Windows shell" note, and in the infra template "run every acceptance check before the first commit" plus the persistence-test pattern;
+  - docs: fix the Redis/MinIO rows in the build roadmap and add a grep check to `make docs`;
+  - experiments: a standard fresh-context review for every contract WP (try on the next one), and the first E6.3 and E7.1 comparison with this project's own protocol;
+  - agent-kit candidates (low urgency, to batch later): check-docs and tags, duplicate ADR numbers, project skills copied for Codex, date-keyed changes, a consistency pass in `/new-project`, no heredocs on Windows.
 - [ ] First dev-flow experiments: ECC continuous-learning-v2 on one person's Layer 1 sessions; ponytail off vs full on one non-critical WP ([working modes](devflow/working-modes.md)).
 - [ ] Baseline runs: each starter WP once with the baseline agent; fix the spec ambiguities it exposes, then compare.
 - [ ] Independent from day one: E6.3 money primitives, E7.1 order book.
@@ -38,7 +44,7 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Later
 - Layers 1 to 5 in order, as above.
-- First friction-log triage at the end of Layer 0; first agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md).
+- First agent-kit experiment from the [ECC backlog](devflow/ecc-backlog.md) (the first friction-log triage was done on 2026-11-10).
 
 ## Done
 - [x] Layer 0 closed: E0.10 contract pins (`make -C contracts check-pins`), E0.7 open questions, E0.6 umbrella CI and E0.6-md/tr/ie/web domain-repo CI (lint and test, contract pin, secret scan): 2026-11-10

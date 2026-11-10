@@ -17,9 +17,8 @@ Updated: 2026-11-10 (end of day)
 - Blocked / needs owner:
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
   - run E0.5's two hidden checks;
-  - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
   - add the requirements document; every other undecided topic (teammates, data, deployment, deliverable) is in [open-questions.md](open-questions.md).
   - Later, not needed in layer 0 (owner decision 2026-11-10): a project-scoped fine-grained `GH_TOKEN` for agent sessions (how: [context.md](context.md), "Project-scoped token"). Agents use the owner's `gh` login until then.
   - Untried: whether Codex and Cursor load the skill copies.
-- Next step: the first friction-log triage (due: Layer 0 is done and 21 entries are open; owner decides each as rejected, kept or experiment), then plan Layer 1 (four parallel lanes E2a, E2, E3, E4 with E11). E6.3 (critical, money) and E7.1 are Ready and independent. Hidden checks and `GH_TOKEN` for agents are optional and deferred. Unverified: E0.4 on a machine other than the owner's Windows 11; actionlint was never run. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.
+- Next step: the friction follow-ups in the ROADMAP "Next" list (priority 1: the pre-commit secret scan hook), then plan Layer 1 (four parallel lanes E2a, E2, E3, E4 with E11). The first friction-log triage was done on 2026-11-10 (18 entries triaged, 2 done, 3 done earlier). E6.3 (critical, money) and E7.1 are Ready and independent. Hidden checks and `GH_TOKEN` for agents are optional and deferred. Unverified: E0.4 on a machine other than the owner's Windows 11; actionlint was never run. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.
