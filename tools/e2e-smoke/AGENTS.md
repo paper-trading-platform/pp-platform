@@ -21,10 +21,9 @@ One command tells whether the whole app works end to end. Until it does, the tes
 - The test never creates the admin user (auth seeds it, E1.1), and never starts or stops the stack.
 
 ## Gate
-- `make test`: the unit tests.
-- `make e2e`: the full run against a stack started with `make up` (expected to fail until Layer 3).
-
-A stub today.
+- `make test`: unit tests for decimal arithmetic and the HTTP client (`go test -race ./internal/...`).
+- `make lint`: gofmt and go vet.
+- `make e2e`: `go test -tags e2e -run TestSmoke -v .` against a stack the person started. Until Layer 3 it fails at the first missing step.
 
 ## Pitfalls
 - The fill price includes slippage, so compute the expected cash from the returned fill price.

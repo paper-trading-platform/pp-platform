@@ -1,11 +1,18 @@
-# Stub targets from the setup. E0.8 replaces them.
+# End-to-end smoke test (E0.8). Unit tests stay off the network; e2e talks to a running stack.
 .PHONY: test lint e2e
 
 test:
-	@echo "tools/e2e-smoke: no tests yet"
+	go test -race ./internal/...
 
 lint:
-	@echo "tools/e2e-smoke: no linters yet"
+	@out="$$(gofmt -l .)"; \
+	if [ -n "$$out" ]; then \
+		printf '%s\n' "$$out"; \
+		echo "gofmt would change the files above"; \
+		exit 1; \
+	fi
+	go vet ./...
+	go vet -tags e2e .
 
 e2e:
-	@echo "tools/e2e-smoke: e2e arrives with E0.8"; exit 1
+	go test -tags e2e -run TestSmoke -v .
