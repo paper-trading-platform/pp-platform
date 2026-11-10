@@ -22,6 +22,8 @@ Everything still undecided about deployment, CI/CD, operations, the team, data, 
 | Are images built in CI? | decides whether the cluster pulls from a registry | proposed: no, images are built locally until E14a | E14a.1 to E14a.3 | open |
 | Where do CI secrets live? | secrets must never be committed or logged | proposed: GitHub Actions repository secrets; none are needed so far (E0.6 uses none) | the first WP that needs one (E14b.3 pushes images) | open |
 | How does CI see the private domain repos? | the docs check cannot clone them with the job token | documented: links into them are written `repo-name:path`, and CI checks only this repo ([E0.6](../wp/E0.6.md)) | done | decided: E0.6 |
+| How does a domain repo's CI read the private pp-platform (its pinned contracts)? | the job token cannot read other private repos | documented: a read-only fine-grained token stored as the organization secret `CONTRACTS_READ_TOKEN`, used by a tag clone ([contracts README](../../contracts/README.md)); the owner creates the secret | the domain-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) | decided: E0.10 (owner 2026-11-10); the secret is still to be created |
+| Are contract release bundles with checksums needed? | integrity against a moved tag, and offline use | documented: not built; the tag is the release ([E0.10](../wp/E0.10.md)) | when services pin different releases, or integrity matters | open (deferred, owner 2026-11-10) |
 
 ## Operations
 | Question | Why it matters | Default | Needed by | Status |
