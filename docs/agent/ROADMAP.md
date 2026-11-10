@@ -13,13 +13,13 @@ The short version, for the owner and for agents. Each line links to where the de
 | Layer | You can run | Epics, with folder links | Status |
 |---|---|---|---|
 | 0 Foundations | repo, contracts, dev stack, CI | E0: [contracts](../../contracts/AGENTS.md), [deploy](../../deploy/AGENTS.md), root | E0.1 to E0.5, E0.8 and E0.9 done; E0.6 and E0.7 still open |
-| 1 Market viewer | replayed prices on a chart, no login | E2a [dataset-prep](../../market-data/dataset-prep/AGENTS.md), E2 [ingestion](../../market-data/ingestion/AGENTS.md), E3 [tick-writer](../../market-data/tick-writer/AGENTS.md), E4 [market-data-api](../../market-data/market-data-api/AGENTS.md), E11.1 to E11.3 [dashboard](../../web/dashboard/AGENTS.md) | not started |
-| 2 Live and personal | register, log in, live watchlist | E1 [auth](../../identity-edge/auth/AGENTS.md), E12 [gateway](../../identity-edge/gateway/AGENTS.md), E5 [stream-gateway](../../identity-edge/stream-gateway/AGENTS.md), E4.5, E11.4 to E11.6 | not started |
-| **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 [ledger](../../trading/ledger/AGENTS.md), E11.7, E11.9 | not started |
-| 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 [order-engine](../../trading/order-engine/AGENTS.md), E11.8 | not started |
+| 1 Market viewer | replayed prices on a chart, no login | E2a dataset-prep (`market-data:dataset-prep/AGENTS.md`), E2 ingestion (`market-data:ingestion/AGENTS.md`), E3 tick-writer (`market-data:tick-writer/AGENTS.md`), E4 market-data-api (`market-data:market-data-api/AGENTS.md`), E11.1 to E11.3 dashboard (`web:dashboard/AGENTS.md`) | not started |
+| 2 Live and personal | register, log in, live watchlist | E1 auth (`identity-edge:auth/AGENTS.md`), E12 gateway (`identity-edge:gateway/AGENTS.md`), E5 stream-gateway (`identity-edge:stream-gateway/AGENTS.md`), E4.5, E11.4 to E11.6 | not started |
+| **3 Paper trading** | **first complete app: market orders** | E6.1 to E6.7, E8 ledger (`trading:ledger/AGENTS.md`), E11.7, E11.9 | not started |
+| 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 order-engine (`trading:order-engine/AGENTS.md`), E11.8 | not started |
 | 5 Local Kubernetes | whole app on kind | E14a [deploy](../../deploy/AGENTS.md) | not started |
 | Alongside from 3 | the graded deliverables | E15 (`docs/`) | not started |
-| Extended | only after Layer 5 | E9 [ml](../../market-data/ml/AGENTS.md), E13, E16, E10 [leaderboard](../../trading/leaderboard/AGENTS.md), E11b, E14b | not planned |
+| Extended | only after Layer 5 | E9 ml (`market-data:ml/AGENTS.md`), E13, E16, E10 leaderboard (`trading:leaderboard/AGENTS.md`), E11b, E14b | not planned |
 
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 
