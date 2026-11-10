@@ -37,7 +37,12 @@ Build mode: <clarify-first | autonomous-TDD> (default by type and risk: docs/age
 - <stack rules that matter here: link docs/agent/conventions/<stack>.md sections>
 
 ## Pitfalls from the design
-<!-- The known traps for this WP (from the roadmap, the design, earlier runs and the friction log). -->
+<!-- The known traps for this WP (from the roadmap, the design, earlier runs and the friction log). Keep the default lines that apply to this WP's type. -->
+- **Every type:** list the operations or files the WP needs by name (a spec that says "six calls" without naming them makes each agent guess). A recipe or command the WP cannot run must be marked "not run" in the Result.
+- **infra:** run every acceptance check before the first commit. If the WP promises persistence (a volume, a database, a queue), prove it: write a marker, restart, read it back, and check the capture is non-empty before comparing.
+- **contracts and APIs (`spec`):** for each endpoint, who can reach it and scoped to whom? A fresh-context review is standard for these WPs.
+- **security or CI:** secrets never in logs or tests (build samples at runtime); third-party actions pinned to a commit SHA; least-privilege `permissions`.
+- **Windows:** acceptance commands run in Git Bash; give a PowerShell form where a command needs one.
 
 ## Result
 <!-- Filled in when the WP is merged. Facts only, from real runs. -->

@@ -19,7 +19,7 @@ Format:
 - Proposed fix: a doc or recipe that cannot be run in its WP must say "not run" in its text and in the Result; the token requirements (resource owner, `pp-platform` only, Contents read-only, org approval) now live in the E0.6-md spec and `.github/README.md`. Prefer the pinned `actions/checkout` over hand-rolled git auth.
 - Candidate source: new
 - Scope: project-only
-- Status: triaged: kept (2026-11-10): the `wp` skill says "not run" in the text and in the Result for any recipe that could not be run (project skill change)
+- Status: done (2026-11-10): the `wp` skill's Record step says to write "not run" in the text and in the Result
 
 ### 2026-11-10 The build roadmap still names Redis and MinIO after ADR-011 chose Valkey and SeaweedFS
 - Symptom: `docs/roadmap/build-roadmap.md` (E0.4 and E14a.5 rows, and the E0.4 test-mode line) says Redis and MinIO, while ADR-011, the E0.4 spec and the running stack use Valkey and SeaweedFS.
@@ -35,7 +35,7 @@ Format:
 - Proposed fix: before merging a WP branch, check the WP spec status and `git log main --grep=<ID>`; `/wp` preflight should refuse a WP whose Status is Done. Parallel sessions should start from `git fetch` and read `CURRENT_STATE.md` on `main`, not from a stale hand-off message.
 - Candidate source: new
 - Scope: general (agent-kit candidate)
-- Status: triaged: kept (2026-11-10): `/wp` preflight refuses a WP whose Status is Done and checks `git log main --grep=<ID>`; add a `wp <ID> reopen` mode (project skill change)
+- Status: done (2026-11-10): `/wp` preflight stops on a Done spec and checks `git log main --grep=<ID>`; `wp <ID> reopen` added
 
 ### 2026-11-10 The smoke spec's "six calls" does not name the portfolio reads (E0.8)
 - Symptom: the spec asks for a client of six calls, while step 7 needs cash and quantity, which the OpenAPI file puts on `GET /account` and `GET /positions`. Cursor, Grok 4.7, guessed both calls and a cash snapshot before the order.
@@ -51,7 +51,7 @@ Format:
 - Proposed fix: in the project `wp` skill, show the PowerShell here-string next to the bash heredoc.
 - Candidate source: new
 - Scope: project-only
-- Status: triaged: kept (2026-11-10): one "Windows shell" note in the `wp` skill and the WP template, shared with the Git Bash runner and heredoc entries
+- Status: done (2026-11-10): "Windows shell notes" and a PowerShell commit form in the `wp` skill
 
 ### 2026-11-09 A "data survives restart" claim was never tested, and the volume was empty (E0.4)
 - Symptom: the committed E0.4 compose file mounted the Kafka volume at a path Kafka does not write to, so every `make down` lost all topics (they were silently recreated by `kafka-init`). `make test` stayed green because it only checks that things exist, not that they persisted.
@@ -59,7 +59,7 @@ Format:
 - Proposed fix: for any WP with a persistence promise, write the test that proves it (write a marker, restart, read it back) and make it part of `make test` or a named make target; add "run every acceptance check before the first commit" to the `infra` WP pitfalls. In scripts, assert the capture is non-empty before diffing.
 - Candidate source: new
 - Scope: general (agent-kit candidate)
-- Status: triaged: kept (2026-11-10): infra WP template gets "run every acceptance check before the first commit" and the marker-survives-restart pattern
+- Status: done (2026-11-10): the `wp` skill's Verify step and the template pitfalls require all infra checks before the first commit and a marker-survives-restart proof
 
 ### 2026-11-09 Agent-written check scripts came out unreadable (E0.4)
 - Symptom: `deploy/compose/check.sh` mixed plumbing, awk YAML parsing, `docker inspect` templates and silent `test`/`grep` assertions. The owner could not read it, and a failure printed no reason.
@@ -83,7 +83,7 @@ Format:
 - Candidate source: ECC reviewer agents (security-reviewer, code-reviewer); agent-kit `/feature-spec` threat check
 - Scope: general (agent-kit candidate)
 - Tool: Claude Code (Opus 5.5), reviewer = Claude subagent
-- Status: triaged: experiment (2026-11-10): standard fresh-context review for every contract WP, plus "who can reach this endpoint, and scoped to whom?" in the template; try it on the next contract WP and compare
+- Status: experiment (2026-11-10, in effect): the `wp` skill's Review step makes it standard for contract WPs and asks who can reach each endpoint; evaluate on the next contract WP
 
 ### 2026-11-06 The contracts gate is slow, and an agent's JS patch script mangled `$'`
 - Symptom 1: `make test` in `contracts/` takes about 45 seconds, mostly 12 `npx redocly bundle` processes (two per API).
@@ -131,7 +131,7 @@ Format:
 - Scope: project-only
 - Tool: Cursor
 - Model: GPT-5.6 Terra
-- Status: triaged: kept (2026-11-10): same "Windows shell" note as the commit-example entry
+- Status: done (2026-11-10): "Windows shell notes" in the `wp` skill and a Windows line in the template pitfalls
 
 ### 2026-11-05 Project skills need a manual copy for Codex
 - Symptom: the project skill `wp` lives in `.claude/skills/wp/`; Codex needs a copy in `.agents/skills/wp/`, kept in sync with `make sync-skills`.
@@ -190,7 +190,7 @@ Format:
 - Proposed fix: agent-kit's project-docs rules could tell agents to write files with the editor tool, never heredocs, on Windows.
 - Candidate source: agent-kit as is (the gotcha exists, but only in the kit's own docs)
 - Scope: general (agent-kit candidate)
-- Status: triaged: kept (2026-11-10, agent-kit candidate): same "Windows shell" note; the kit's project-docs rules could say "use the editor tool, not heredocs, on Windows"
+- Status: done (2026-11-10) in this project (editor tool, here-strings, in the `wp` skill); the kit-level rule stays an agent-kit candidate
 
 ### 2026-11-03 agent-kit has no support for comparing agents or evaluating runs
 - Symptom: the roadmap's comparison protocol (base tag, hidden checks, one variable, the run record) has no kit skill or template behind it.
