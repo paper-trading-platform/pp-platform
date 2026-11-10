@@ -26,3 +26,7 @@ set `KAFKA_TOPIC_REPLICATION_FACTOR=3` in a cloud override). The `ticks` topic i
 also capped by both retention time and bytes. This is a local-only capacity override
 of the E0.3 contract's replay retention; the check verifies the exact values resolved
 from `.env`.
+
+This line exists so a pull request touches only `deploy/` and starts `ci-deploy`. Do not merge it.
+
+This file is touched only to start the E0.6 deploy workflow. Do not merge this branch.
