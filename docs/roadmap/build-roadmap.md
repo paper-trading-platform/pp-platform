@@ -127,6 +127,9 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.9 | Decisions | Separate contracts and service repositories | Record the target multi-repository topology and contract conformance policy. It creates no repository, release or CI workflow. | E0.3 | M · docs |
 | E0.10 | Contracts | Contract pins | A pin in `contracts.version` is one exact `contracts/vX.Y.Z` naming an existing tag; one command checks every domain repo's pin; the CI recipe to fetch the pinned release is documented. The downloadable bundle with checksums is deferred (owner, 2026-11-10): the tag is the release. | E0.9 | S · infra |
 | E0.11 | Verification | Platform contract compatibility report | Report each service's pinned and supported contract releases; an old release cannot retire before the report shows every affected service migrated. | E0.10; service adoption WPs. Deferred (owner, 2026-11-10) until services pin different releases | M · test |
+| E0.14 | Contracts | Instrument seed format and replay-clock wording | `contracts/instruments/` format, schema and samples; bars and read-model wording follow ADR-017; released as `contracts/v0.4.0`. Added in Layer 1 planning (2026-11-10). | E0.5 | S · spec |
+| E0.15 | Dev stack | Layer 1 app profile | `make -C deploy up-app` brings up ingestion, tick-writer, market-data-api and the dashboard on the E0.4 stack with a demo dataset; a check reads real bars and prices. Added in Layer 1 planning. | E0.4, E2.6, E3.2, E4.1, E11.1 and the rest of Layer 1 | M · infra |
+| E0.16 | Contracts | Pin pp-market-data and pp-web to v0.4.0 | Both `contracts.version` files name `contracts/v0.4.0`; `check-pins` and CI green. Added in Layer 1 planning. | E0.14 | S · infra |
 
 ### E2a Dataset prep tool
 
@@ -141,6 +144,7 @@ Folder `tools/dataset-prep/`, Python, Layer 1. Turns provider files into our tic
 | E2a.5 | Generator | Synthetic generator (plan D) | Seeded and deterministic for N symbols, with volatility clustering. The same seed gives byte-identical files. Property tests cover price above 0 and non-decreasing time. | E2a.1 | M · logic ★ |
 | E2a.6 | Quality | Dataset check CLI | Reports time order, `seq` gaps, price at or below 0, duplicates and per-symbol counts. Exits non-zero on an error. | E2a.1 | S · test |
 | E2a.7 | Catalogue | Instrument seed | Instrument file for the 30 to 50 real symbols: symbol, name, exchange, currency, tick size, status. The 500-symbol scale is a load-test multiplication (E13.1), not real data. | E2a.1 | S · logic |
+| E2a.8 | Sources | Data source probe | A CLI probes every planned source (plans A to C) from the owner's machine and writes `report.json` and `report.md` with a plan A to D recommendation and a download estimate; offline fixtures pass with no network. Added by the owner (2026-11-10); its report picks the adapter WP. | none | M · infra ★ |
 
 ### E2 Ingestion and replay
 
@@ -154,6 +158,7 @@ Folder `services/ingestion/`, Go, Layer 1. Requirements FR-8.
 | E2.4 | Publishing | Validation and DLQ | An invalid tick goes to `ticks.dlq` with a reason and valid ticks carry on. Counts are exposed. | E2.3 | S · logic |
 | E2.5 | Control | Replay control API | Start, pause, resume, stop and set speed. The state machine rejects illegal transitions. Admin only, enforced by the gateway. | E2.2 | S · logic |
 | E2.6 | Ops | Health and metrics | `/healthz`, ticks per second, producer queue depth, current replay position. | E2.2 | S · infra |
+| E2.7 | Control | In-service permission check (Layer 2) | Ingestion verifies the JWT with auth's keys and requires `replay:control` on the control API (ADR-016 defense in depth). Added in Layer 1 planning, because E2.5 ships without auth. | E2.5, E1.4 | S · security |
 
 ### E3 Tick pipeline
 
@@ -161,7 +166,7 @@ Folder `services/tick-writer/` (Go) plus its migrations, Layer 1. Requirements F
 
 | ID | Sub-epic | Work package | Done when | Needs | Size · type |
 |---|---|---|---|---|---|
-| E3.1 | Storage | Timescale schema | Migrations create the ticks hypertable with a unique `(symbol, ts, seq)`, a 1-minute continuous aggregate, 5-minute and 1-day rollups, compression after 7 days and retention at 90 days. Verified on a real database. | E0.4 | M · sql ★ |
+| E3.1 | Storage | Timescale schema | Migrations create the ticks hypertable with a unique `(symbol, ts, seq)`, a 1-minute continuous aggregate, 5-minute and 1-day rollups, compression after 7 days and retention at 90 days (both off by default and configurable, per ADR-017). Verified on a real database. | E0.4 | M · sql ★ |
 | E3.2 | Consumer | Consumer harness | Consumer group with manual commit after processing, cooperative rebalancing, and a shutdown that flushes pending work. | E0.3, E0.4 | M · concurrency |
 | E3.3 | Writer | Batched inserter | Flushes at 5,000 rows or 200 ms. Uses `ON CONFLICT DO NOTHING`. Redelivering a batch leaves the row count unchanged. | E3.1, E3.2 | M · sql ★ |
 | E3.4 | Cache | Latest-price updater | Writes the latest price per symbol to Redis only when the tick is newer by time and `seq`. Writes are pipelined. | E3.2 | S · logic |
