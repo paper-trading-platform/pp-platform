@@ -4,6 +4,14 @@ One entry per problem. Newest first. Write it at handoff, while the evidence is 
 
 Format:
 ```
+### 2026-11-10 A CI recipe was documented without being run, and the failure message misled (E0.10, E0.6-md)
+- Symptom: E0.10 shipped a README recipe (a raw `git -c http.extraheader … clone`) that was never run, because the secret did not exist yet. The pilot CI then failed with `403 Write access to repository not granted` on a plain read, which looks like a permission-direction bug but meant the fine-grained token could not read pp-platform.
+- Evidence: pp-market-data PR #1 and #2 pin job logs; fixed on the token side (resource owner, repository access, Contents read-only, org approval) without changing the secret; the recipe was replaced by `actions/checkout`.
+- Proposed fix: a doc or recipe that cannot be run in its WP must say "not run" in its text and in the Result; the token requirements (resource owner, `pp-platform` only, Contents read-only, org approval) now live in the E0.6-md spec and `.github/README.md`. Prefer the pinned `actions/checkout` over hand-rolled git auth.
+- Candidate source: new
+- Scope: project-only
+- Status: open
+
 ### 2026-11-10 The build roadmap still names Redis and MinIO after ADR-011 chose Valkey and SeaweedFS
 - Symptom: `docs/roadmap/build-roadmap.md` (E0.4 and E14a.5 rows, and the E0.4 test-mode line) says Redis and MinIO, while ADR-011, the E0.4 spec and the running stack use Valkey and SeaweedFS.
 - Evidence: build-roadmap.md lines 74, 118 and 292 against ADR-011 and `deploy/compose/docker-compose.yml`.
