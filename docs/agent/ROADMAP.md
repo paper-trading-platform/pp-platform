@@ -31,7 +31,7 @@ The short version, for the owner and for agents. Each line links to where the de
 
 ## Next
 - [ ] Friction follow-ups from the first triage (2026-11-10, [friction log](devflow/friction-log.md)):
-  - priority 1: a pre-commit secret scan in all five repos (a private key was pushed once; CI only catches it after the push);
+  - priority 1: a pre-commit secret scan in all five repos, spec [E0.13](../wp/E0.13.md) (a private key was pushed once; CI only catches it after the push);
   - project skill and template update: the `wp` preflight refuses a Done WP and checks `git log main --grep=<ID>`, a `wp <ID> reopen` mode, the "not run" rule for recipes, one "Windows shell" note, and in the infra template "run every acceptance check before the first commit" plus the persistence-test pattern;
   - docs: fix the Redis/MinIO rows in the build roadmap and add a grep check to `make docs`;
   - experiments: a standard fresh-context review for every contract WP (try on the next one), and the first E6.3 and E7.1 comparison with this project's own protocol;

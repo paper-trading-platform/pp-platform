@@ -7,7 +7,7 @@ Updated: 2026-11-10 (end of day)
   - E0.5: `make test` in `contracts/` passed (tick, event and OpenAPI checks, about 45 seconds), and all 5 acceptance checks passed.
   - Toolchain: Node 26.13 is now the nvm default (it was 18), plus .NET 10.0.403, Go 1.27.3, make 4.4.1, Python 3.13 and uv 0.9.
   - `make status` showed all five repos clean and in sync with the organization paper-trading-platform.
-- In flight: none. **Layer 0 is complete** (2026-11-10): the four domain-repo CI WPs are merged and green on each repo's `main` (pp-market-data `8f30740`, pp-trading `bf676ac`, pp-identity-edge `c0555b3`, pp-web `0a06dcc`).
+- In flight: E0.13 (pre-commit secret scan in all five repos): spec written and Ready, about to be built. **Layer 0 is complete** (2026-11-10): the four domain-repo CI WPs are merged and green on each repo's `main` (pp-market-data `8f30740`, pp-trading `bf676ac`, pp-identity-edge `c0555b3`, pp-web `0a06dcc`).
   - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.6 (umbrella CI; actionlint not run), E0.6-md, E0.6-tr, E0.6-ie and E0.6-web (domain-repo CI), E0.7 (open questions), E0.8, E0.9, E0.10 (contract pins; bundles and E0.11 deferred), E0.12 (permissions, ADR-016; hidden check pending). E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
   - **Ready:** E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
