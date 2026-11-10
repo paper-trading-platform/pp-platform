@@ -67,7 +67,7 @@ components:
       type: string
       description: A price in USD with exactly 8 decimals (ADR-010). At most 11 integer digits, no leading zeros. Values beyond the `long` range at scale 8 are rejected when parsed.
       pattern: '^(0|[1-9][0-9]{0,10})\.[0-9]{8}$'
-      example: '65432.10987654'
+      example: '65432.1098765'
     SignedPrice8:
       type: string
       description: A price difference in USD with exactly 8 decimals; may be negative.
