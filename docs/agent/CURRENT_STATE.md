@@ -7,7 +7,7 @@ Updated: 2026-11-10 (end of day)
   - E0.5: `make test` in `contracts/` passed (tick, event and OpenAPI checks, about 45 seconds), and all 5 acceptance checks passed.
   - Toolchain: Node 26.13 is now the nvm default (it was 18), plus .NET 10.0.403, Go 1.27.3, make 4.4.1, Python 3.13 and uv 0.9.
   - `make status` showed all five repos clean and in sync with the organization paper-trading-platform.
-- In flight: the four per-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web): specs written as Draft, waiting for the secret (and, for the last three, for the pilot).
+- In flight: the four per-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web): specs written as Draft, the secret now exists; the last three wait for the pilot.
   - Done: E0.1, E0.2, E0.3, E0.4, E0.5, E0.6 (umbrella CI; hidden check pending, actionlint not run), E0.7 (open questions), E0.8, E0.9, E0.10 (contract pins; bundles and E0.11 deferred), E0.12 (permissions, ADR-016; hidden check pending). E0.2, E0.3 and E0.5 have hidden checks pending the owner; E0.8's hidden check is pending; E0.9 has an owner review pending.
   - **Ready:** E6.3 (critical area: money), E7.1.
 - Repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)): the umbrella plus four domain repos, all private in the GitHub organization paper-trading-platform, with team core (write access).
@@ -15,12 +15,12 @@ Updated: 2026-11-10 (end of day)
   - Release bundles are deferred (E0.10 decision, 2026-11-10); the per-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are not built yet.
 - Half-done / uncommitted: none; local `main` = `origin/main` at the commit that contains this note. Local WP branches (`wp/E0.4-compose`, `wp/E0.8-smoke`, `wp/E0.12-permissions` and older) and the `wp/*-base` tags are kept, not pushed, until the owner says to delete them.
 - Blocked / needs owner:
+  - renew the `CONTRACTS_READ_TOKEN` secret (set in the four domain repos on 2026-11-10) before it expires on 2027-02-08; CI pin jobs fail after that;
   - add OleksiiIzv to team core once they accept the invitation (still pending on 2026-11-06);
   - run E0.5's two hidden checks;
   - triage the friction log at the end of layer 0 (E0.4 added two open entries: readable check scripts, and the untested persistence promise);
   - write E6.3's three and E7.1's two hidden checks outside the repo;
-  - create the fine-grained read-only token and the organization secret `CONTRACTS_READ_TOKEN` (E0.10 decision 2026-11-10; needed before the domain-repo CI WPs);
   - add the requirements document; every other undecided topic (teammates, data, deployment, deliverable) is in [open-questions.md](open-questions.md).
   - Later, not needed in layer 0 (owner decision 2026-11-10): a project-scoped fine-grained `GH_TOKEN` for agent sessions (how: [context.md](context.md), "Project-scoped token"). Agents use the owner's `gh` login until then.
   - Untried: whether Codex and Cursor load the skill copies.
-- Next step: the owner creates the fine-grained read-only token and the Actions secret `CONTRACTS_READ_TOKEN` (see the Needs section of `docs/wp/E0.6-md.md`; the Free plan may need it set per repo), then `/wp E0.6-md` (the pilot); E0.6-tr, E0.6-ie and E0.6-web follow. They are the last Layer 0 WPs (E0.11 is deferred). Hidden checks and `GH_TOKEN` for agents are optional and deferred. E6.3 (critical, money) and E7.1 are Ready and independent. Unverified: E0.4 on a machine other than the owner's Windows 11. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.
+- Next step: `/wp E0.6-md` (the pilot; the secret exists in all four repos); E0.6-tr, E0.6-ie and E0.6-web follow. They are the last Layer 0 WPs (E0.11 is deferred). Hidden checks and `GH_TOKEN` for agents are optional and deferred. E6.3 (critical, money) and E7.1 are Ready and independent. Unverified: E0.4 on a machine other than the owner's Windows 11. Rule from E0.6: docs links into the private domain repos must be written `repo-name:path`.
