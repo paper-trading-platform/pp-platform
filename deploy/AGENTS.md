@@ -38,6 +38,8 @@ Details: [build roadmap](../docs/roadmap/build-roadmap.md) (E0, E14a, E14b).
 - Ask the owner before starting the stack or the cluster from an agent session. It is long-running and heavy.
 - Use the services and licenses from [ADR-011](../docs/agent/decisions/ADR-011-dev-stack-services.md): Apache Kafka, Postgres, TimescaleDB (TSL accepted), Valkey (not Redis), SeaweedFS (not MinIO). Record each pinned image and its license in the WP Result.
 
+- Scripts follow [Scripts in conventions](../docs/agent/conventions.md): `check.sh` is only a checklist; the real checks live in `compose/init/*.sh verify` and `compose/checks/*.sql`. Add a new check there, not as another inline pipeline in `check.sh`. When the checks outgrow shell (parsing, many conditions), move them to a Python or Go test in this folder with a Makefile target, and record why in the WP.
+
 ## Gate
 `make test`: `docker compose config` validates. From E0.4 on, it also checks that `make up` reaches all-healthy and that the topics exist. A stub today.
 

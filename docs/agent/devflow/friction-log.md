@@ -13,6 +13,24 @@ Format:
 - Status: open
 ```
 
+### 2026-11-09 A "data survives restart" claim was never tested, and the volume was empty (E0.4)
+- Symptom: the committed E0.4 compose file mounted the Kafka volume at a path Kafka does not write to, so every `make down` lost all topics (they were silently recreated by `kafka-init`). `make test` stayed green because it only checks that things exist, not that they persisted.
+- Evidence: topic IDs changed across `make down && make up`; Kafka's real data dir was `/tmp/kafka-logs` (`find / -name meta.properties`); acceptance check 4 of the spec is the check that exposes it, and had not been run before the first commit. Fixed in `docker-compose.yml` and `docker-compose.local.yml`. A first attempt at the comparison passed vacuously because the capture was empty (a path mangled by Git Bash); a non-empty guard caught it.
+- Proposed fix: for any WP with a persistence promise, write the test that proves it (write a marker, restart, read it back) and make it part of `make test` or a named make target; add "run every acceptance check before the first commit" to the `infra` WP pitfalls. In scripts, assert the capture is non-empty before diffing.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open
+
+### 2026-11-09 Agent-written check scripts came out unreadable (E0.4)
+- Symptom: `deploy/compose/check.sh` mixed plumbing, awk YAML parsing, `docker inspect` templates and silent `test`/`grep` assertions. The owner could not read it, and a failure printed no reason.
+- Evidence: check.sh before the refactor; replaced by a checklist plus `verify` modes and `checks/timescale.sql`; the same awk parser had also been duplicated in `init/kafka-topics.sh`.
+- Proposed fix: the "Scripts" rule in `docs/agent/conventions.md` (shell is glue, logic in a real language, checks are named asserts that print a reason, verification lives next to the thing). Add "is this script readable by a human?" to the WP review for `infra` WPs.
+- Second finding, same day: the agent did this refactor as a chat request, outside `/wp`, and skipped the loop's Test and Review steps until the owner asked for them. The fresh-context review then found that the new rule contradicted its own example (a 100-line `kafka-topics.sh` vs "about 30 lines") and 5 low message and edge-case gaps, all fixed with break-it cases.
+- Proposed fix (addition): a refactor of a WP's files should be treated as a continuation of that WP (run the loop, fresh-context review before "done"), not as a free-standing chat edit. Candidate for the `/wp` skill: "reopen WP <ID>".
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open: refactor and rule landed in the working tree of `wp/E0.4-compose`; triage the "reopen WP" idea at the end of layer 0
+
 ### 2026-11-06 The fresh-context review caught what the acceptance checks didn't (E0.5)
 - Symptom: E0.5 passed its 5 acceptance checks, but a fresh-context review found 3 high-severity contract problems:
   - the internal ledger API was reachable through the gateway;

@@ -46,6 +46,13 @@ Rules that hold in every folder. Stack-specific rules: [.NET](conventions/dotnet
 | Per-stack linters and formatters | see the stack files | per folder | per folder `make lint` (added in each folder's first WP) | local, CI |
 | gitleaks or similar | secret scan | to decide in E0.6 | — | CI |
 
+## Scripts (shell and beyond)
+- **Shell is glue**: a linear list of commands, roughly 30 lines for a host-side script. POSIX `sh`, `set -eu`, LF endings. Scripts that run inside a container image (init scripts and their `verify` modes) may hold more, because the image has no Python or Go; if one passes about 150 lines or needs real data handling, replace it with a small program in a stack language.
+- **Logic goes in a real language**: once a script parses data, loops with conditions or asserts results, write it in the folder's stack language (Python or Go; .NET `dotnet` tool for .NET folders) so that checks are named, testable and print a reason when they fail.
+- **A check script is a checklist.** The top-level file only calls named helpers (`assert_healthy kafka`) and each helper prints `OK <what>` or `FAIL <what>` and exits non-zero. No bare `test`/`grep` that fails silently.
+- **Put verification next to the thing it verifies.** Prefer the platform's own mechanism (Compose `healthcheck` and `--wait`, a `verify` mode on the init script that creates the thing, a `.sql` file for database checks) over re-implementing it from the host.
+- Example: [deploy/compose/check.sh](../../deploy/compose/check.sh).
+
 ## Git
 - Five repos ([ADR-015](decisions/ADR-015-domain-repos-with-umbrella.md)); git commands run in the repo that owns the folder. Trunk-based in each: `main` plus short branches `wp/<ID>-<slug>`. Comparison runs use `wp/<ID>-run-<agent>-<n>` ([ADR-005](decisions/ADR-005-trunk-branching.md)).
 - Conventional commits, scoped by folder: `feat(ledger): market order flow (E6.5)`. The WP id goes in the subject or the body.
