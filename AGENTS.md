@@ -45,6 +45,7 @@ Docs structure: agent-kit 1.7
 - Decisions and why: `docs/agent/decisions/` (do not re-argue an accepted ADR; propose a new one)
 - Dev-flow improvement (friction log, ECC backlog, agent comparison): `docs/agent/devflow/`
 - Current state and next step: `docs/agent/CURRENT_STATE.md`
+- Layer reports (goal vs achieved, for the developer): `docs/reports/`
 
 ## How we work
 - Read `docs/agent/CURRENT_STATE.md` at the start of a session; update it before you stop.
