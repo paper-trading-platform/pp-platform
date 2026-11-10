@@ -9,13 +9,17 @@ A git tag `contracts/vX.Y.Z` on the umbrella (pp-platform) is an immutable contr
 
 A domain repo pins the release it builds against in its `contracts.version` file: **one line, `contracts/vX.Y.Z`, exact (no range, suffix or checksum), ending in one LF.** From the umbrella, `make -C contracts check-pins` checks the pin of every repo in `repos.json` (the format, and that the tag exists).
 
-In a domain repo's CI, get the contracts of the pinned release by cloning pp-platform at that tag with the read-only token, then read `contracts/` from the clone:
+In a domain repo's CI, get the contracts of the pinned release by checking out pp-platform at that tag with the read-only token, then read `contracts/` from the checkout. The pilot workflow is `.github/workflows/ci-contracts-pin.yml` in pp-market-data ([E0.6-md](../docs/wp/E0.6-md.md)); the core of it is:
 
-```bash
-git -c http.extraheader="AUTHORIZATION: bearer $CONTRACTS_READ_TOKEN" \
-  clone --depth 1 --branch "$(cat contracts.version)" \
-  https://github.com/paper-trading-platform/pp-platform.git pp-platform
+```yaml
+- uses: actions/checkout@<SHA pinned, as in the umbrella>
+  with:
+    repository: paper-trading-platform/pp-platform
+    ref: refs/tags/<the validated pin>
+    token: ${{ secrets.CONTRACTS_READ_TOKEN }}
+    path: pp-platform
+    sparse-checkout: contracts
 # the contracts of the pinned release are now in pp-platform/contracts/
 ```
 
-`CONTRACTS_READ_TOKEN` is an organization Actions secret holding a fine-grained token with read access to pp-platform only; the owner creates it. Where each repo's CI places the clone is decided in that repo's CI WP. A bundle with checksums is deferred until it is needed.
+`CONTRACTS_READ_TOKEN` is an Actions secret (set in each domain repo) holding a fine-grained token with read access to pp-platform only; the owner creates it. Where each repo's CI places the clone is decided in that repo's CI WP. A bundle with checksums is deferred until it is needed.
