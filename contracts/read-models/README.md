@@ -25,4 +25,5 @@ The `ticks` database exposes `bars_1m`, `bars_5m`, and `bars_1d`. Each view has:
 - `volume` (`bigint`, scale 8) and `trade_count` (`bigint`).
 
 `final` is not stored: readers compute it as false when the bucket end is later than
-their current time.
+the symbol's replay clock, which is the `tsUs` of `price:latest:<SYMBOL>` (not the wall clock,
+[ADR-017](../../docs/agent/decisions/ADR-017-replay-clock.md)). A symbol with no latest-price key has no replay clock, so all its bars are final.

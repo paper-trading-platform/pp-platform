@@ -5,6 +5,8 @@ Shared contracts: tick format, Kafka event schemas, OpenAPI.
 Scope, strategy, work packages and the gate are in [AGENTS.md](AGENTS.md). Project-wide rules: [constitution](../docs/CONSTITUTION.md).
 
 ## Releases and pins
+Released so far: `contracts/v0.1.0` (tick file and events, E0.2 and E0.3), `v0.2.0` (plus OpenAPI, E0.5), `v0.3.0` (plus permissions, E0.12) and `v0.4.0` (plus the instrument seed file in `instruments/` and the replay-clock wording of the bars and read-model texts, E0.14).
+
 A git tag `contracts/vX.Y.Z` on the umbrella (pp-platform) is an immutable contract release. There is no bundle to download: the tag is the release ([E0.10](../docs/wp/E0.10.md)).
 
 A domain repo pins the release it builds against in its `contracts.version` file: **one line, `contracts/vX.Y.Z`, exact (no range, suffix or checksum), ending in one LF.** From the umbrella, `make -C contracts check-pins` checks the pin of every repo in `repos.json` (the format, and that the tag exists).

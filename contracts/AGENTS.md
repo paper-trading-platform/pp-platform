@@ -17,6 +17,7 @@ contracts/
   ticks/        tick-file format spec, sample file, manifest format, validation script   (E0.2)
   events/       JSON Schemas: ticks, order-events, anomalies, DLQ envelope; keys and partitions   (E0.3)
   read-models/  latest-price key and bar views published by tick-writer   (E0.3, ADR-008)
+  instruments/  instrument seed file (instruments.json): format, schema, samples, validator   (E0.14)
   openapi/      common, auth, market-data, ledger, ledger-internal, admin-replay, stream   (E0.5)
   package.json  pinned Node tooling (ajv, Redocly CLI); validators use Node built-ins where possible
   release/      check-pins.mjs: validates every domain repo's contracts.version   (E0.10)
@@ -30,6 +31,7 @@ contracts/
 | E0.3 ★ | Kafka event schemas and read models ([spec](../docs/wp/E0.3.md)) | E0.1 |
 | E0.5 | OpenAPI v0 ([spec](../docs/wp/E0.5.md)) | E0.1 |
 | E0.10 | Contract pins ([spec](../docs/wp/E0.10.md)) | E0.9 |
+| E0.14 | Instrument seed format and replay-clock wording ([spec](../docs/wp/E0.14.md)) | E0.2, E0.5 |
 
 Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0-foundations).
 

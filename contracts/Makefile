@@ -11,10 +11,13 @@ INVALID_CASES := \
 	manifest-row-count \
 	missing-file
 
+# Invalid instrument seed samples (E0.14), each with the reason the validator must report.
+INSTRUMENT_MANIFEST := ticks/samples/valid/manifest.json
+
 # OpenAPI files linted and checked by `make openapi` (E0.5); names match redocly.yaml `apis`.
 OPENAPI_APIS := auth market-data ledger ledger-internal admin-replay stream
 
-.PHONY: test lint generate-samples openapi check-pins
+.PHONY: test lint generate-samples openapi instruments check-pins
 
 generate-samples:
 	@node ticks/generate-samples.mjs
@@ -42,8 +45,30 @@ test:
 	done; \
 	echo "all invalid tick datasets rejected"
 	@node events/validate.mjs
+	@$(MAKE) --no-print-directory instruments
 	@node --test release/*.test.mjs
 	@$(MAKE) --no-print-directory openapi
+
+# Instrument seed file (E0.14): the valid sample passes (and covers every tick sample symbol), each invalid one fails with its reason.
+instruments:
+	@node instruments/validate.mjs instruments/samples/valid/instruments.json --manifest $(INSTRUMENT_MANIFEST)
+	@set -e; \
+	for case in duplicate-symbol unsorted ticksize-number unknown-field ticksize-zero missing-symbol; do \
+		case $$case in \
+			duplicate-symbol) expected="duplicate symbol";; \
+			unsorted) expected="not sorted";; \
+			ticksize-number) expected="must be string";; \
+			unknown-field) expected="must NOT have additional properties";; \
+			ticksize-zero) expected="must be > 0";; \
+			missing-symbol) expected="no instrument entry";; \
+		esac; \
+		if output="$$(node instruments/validate.mjs instruments/samples/invalid/$$case.json --manifest $(INSTRUMENT_MANIFEST) 2>&1)"; then \
+			echo "instruments $$case unexpectedly passed"; exit 1; \
+		elif ! printf '%s\n' "$$output" | grep -Fq "$$expected"; then \
+			echo "instruments $$case did not report '$$expected': $$output"; exit 1; \
+		fi; \
+	done; \
+	echo "all invalid instrument samples rejected"
 
 # Strict lint (every rule an error, examples validated against their schemas), then two bundles per
 # API for the structural checks in openapi/check.mjs: dereferenced, and with refs kept (.raw.json).
@@ -59,6 +84,7 @@ openapi:
 lint:
 	@node --check ticks/validate.mjs
 	@node --check events/validate.mjs
+	@node --check instruments/validate.mjs
 	@node --check openapi/check.mjs
 	@node --check release/check-pins.mjs
 

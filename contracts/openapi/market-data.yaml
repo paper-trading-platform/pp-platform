@@ -110,7 +110,9 @@ paths:
           a bar start and, when given, overrides `from` and `to`. Either is null when there is nothing
           in that direction yet.
         The newest bar may still be open: it has `final: false` and its values change until the bucket
-        ends; `nextCursor` never points past it.
+        ends; `nextCursor` never points past it. `final` is relative to the symbol's replay clock, not the
+        wall clock: a bar is final when its bucket end is not later than the `tsUs` of the symbol's latest
+        tick (ADR-017). A symbol with no latest tick has only final bars.
       security: []
       parameters:
         - $ref: '#/components/parameters/SymbolPath'
@@ -129,7 +131,10 @@ paths:
         - name: to
           in: query
           required: false
-          description: Latest bar start (exclusive). Defaults to now.
+          description: |
+            Latest bar start (exclusive). Defaults to the bucket after the one that holds the symbol's
+            replay clock (the `tsUs` of its latest tick, ADR-017), so the newest, possibly open, bar is included.
+            A symbol with no latest tick has no replay clock: the default is the end of its last bar.
           schema:
             $ref: './common.yaml#/components/schemas/Timestamp'
         - name: limit
