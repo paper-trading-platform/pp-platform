@@ -215,3 +215,10 @@ Format:
 - Candidate source: ECC .codex adapter (reference only)
 - Scope: general (agent-kit candidate)
 - Status: done: agent-kit `marco/main` 0e27ae5 adds `kit.mjs install --tools codex` (`.agents/skills/`); installed here on 2026-11-04. Codex reading repo skills from `.agents/skills` is per OpenAI's skills docs, not yet tried in a Codex session
+
+### 2026-11-13 Large multi-file heredoc failed again on Windows (E2a.8)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: one Git Bash call that wrote eight test files with quoted heredocs failed with "unexpected EOF" and ran nothing; the files had to be rewritten with the editor tool. The `wp` skill already says to prefer the editor tool, but the agent still tried the heredoc first.
+- Proposed fix: none new; the rule exists. A reminder at the top of the skill's build step ("write files with the editor tool, not heredocs") may help.
+- Scope: this project
+- Status: open (low)
