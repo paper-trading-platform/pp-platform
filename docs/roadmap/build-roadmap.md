@@ -130,6 +130,7 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.14 | Contracts | Instrument seed format and replay-clock wording | `contracts/instruments/` format, schema and samples; bars and read-model wording follow ADR-017; released as `contracts/v0.4.0`. Added in Layer 1 planning (2026-11-10). | E0.5 | S · spec |
 | E0.15 | Dev stack | Layer 1 app profile | `make -C deploy up-app` brings up ingestion, tick-writer, market-data-api and the dashboard on the E0.4 stack with a demo dataset; a check reads real bars and prices. Added in Layer 1 planning. | E0.4, E2.6, E3.2, E4.1, E11.1 and the rest of Layer 1 | M · infra |
 | E0.16 | Contracts | Pin pp-market-data and pp-web to v0.4.0 | Both `contracts.version` files name `contracts/v0.4.0`; `check-pins` and CI green. Added in Layer 1 planning. | E0.14 | S · infra |
+| E0.17 | Contracts | Tick validator accepts every positive 8-decimal value | `validate.mjs` accepts 0.50000000 and 0.10000000, still rejects zero, 9 decimals and negatives; released as `contracts/v0.4.1`. Added after the E2a.1 review. | E0.2 | S · spec |
 
 ### E2a Dataset prep tool
 
