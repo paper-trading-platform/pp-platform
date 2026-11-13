@@ -226,6 +226,6 @@ Format:
 ### 2026-11-13 A component's first WP broke repo CI because the CI toolchain lives outside its folder (E2a.1)
 - Tool: Claude Code, Sonnet 5.5
 - Symptom: after the squash merge and push, pp-market-data `ci` went red (`uv: No such file or directory`). The WP spec said to stay inside the folder, but `ci.yml` (outside it) is where the toolchain setup goes, as its own header says. The wp skill's step 5 does not run the repo's CI before merging, so the failure was found only after the push.
-- Proposed fix: for a component's first WP (and any WP that adds a toolchain), the spec lists `.github/workflows/ci.yml` as an allowed file outside the folder, and the wp skill says to push the WP branch and wait for CI before the squash merge.
+- Proposed fix: for a component's first WP (and any WP that adds a toolchain), the spec lists `market-data:.github/workflows/ci.yml` as an allowed file outside the folder, and the wp skill says to push the WP branch and wait for CI before the squash merge.
 - Scope: this project (the wp skill and the spec template)
 - Status: open
