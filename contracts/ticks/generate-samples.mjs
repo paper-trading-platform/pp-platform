@@ -108,6 +108,25 @@ for (const symbol of symbols) {
 }
 await writeManifest(valid);
 
+// Valid edge values: every positive 8-decimal price and quantity must pass, whatever the first fractional digit (E0.17).
+const smallDirectory = path.join(root, "valid-small-decimals");
+const smallValues = [
+  ["0.00000001", "0.00000001"], ["0.10000000", "0.50000000"], ["0.50000000", "0.10000000"],
+  ["0.99999999", "0.12345678"], ["1.00000000", "1.00000000"], ["10.50000000", "0.01000000"],
+];
+const smallRows = smallValues.map(([price, qty], index) => `BTCUSDT,${startUs[dates[0]] + BigInt(index * 1_000_000)},${index + 1},${price},${qty},${index % 2 === 0 ? "buy" : "sell"}`);
+await writeGzip(smallDirectory, relativePath("BTCUSDT", dates[0]), [header, ...smallRows, ""].join("\n"));
+const smallBytes = await fs.readFile(path.join(smallDirectory, ...relativePath("BTCUSDT", dates[0]).split("/")));
+await fs.writeFile(path.join(smallDirectory, "manifest.json"), `${JSON.stringify({
+  formatVersion: "1", datasetId: "valid-small-decimals", createdAt: "2026-01-04T00:00:00Z", source: "synthetic", synthetic: true, seed: 20260104,
+  priceScale: 8, qtyScale: 8,
+  symbols: [{ symbol: "BTCUSDT", files: [{
+    path: relativePath("BTCUSDT", dates[0]), date: dates[0], rows: smallRows.length, firstSeq: 1, lastSeq: smallRows.length,
+    firstTsUs: Number(startUs[dates[0]]), lastTsUs: Number(startUs[dates[0]] + BigInt((smallRows.length - 1) * 1_000_000)),
+    sha256: createHash("sha256").update(smallBytes).digest("hex"),
+  }] }],
+}, null, 2)}${"\n"}`);
+
 let dataset = await copyValid("wrong-header");
 await replaceLines(dataset, relativePath("BTCUSDT", dates[0]), (lines) => { lines[0] = "symbol,ts_us,seq,price,qty"; });
 await writeManifest(dataset);
@@ -148,4 +167,8 @@ await writeManifest(dataset, (manifest) => { manifest.symbols[0].files[0].rows +
 
 dataset = await copyValid("missing-file");
 await fs.rm(path.join(dataset, ...relativePath("BTCUSDT", dates[0]).split("/")));
+await writeManifest(dataset);
+
+dataset = await copyValid("price-negative");
+await replaceLines(dataset, relativePath("BTCUSDT", dates[0]), (lines) => updateRow(lines, 1, 3, "-1.00000000"));
 await writeManifest(dataset);

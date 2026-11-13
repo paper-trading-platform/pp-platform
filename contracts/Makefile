@@ -24,13 +24,14 @@ generate-samples:
 
 test:
 	@node ticks/validate.mjs ticks/samples/valid
+	@node ticks/validate.mjs ticks/samples/valid-small-decimals
 	@set -e; \
 	for case in $(INVALID_CASES); do \
 		case $$case in \
 			wrong-header) expected="header must";; \
 			unsorted-rows) expected="not sorted";; \
 			seq-gap|seq-not-restart) expected="seq gap";; \
-			price-9-decimals|price-zero) expected="price must";; \
+			price-9-decimals|price-zero|price-negative) expected="price must";; \
 			symbol-mismatch) expected="symbol must";; \
 			row-outside-day) expected="outside the file";; \
 			wrong-sha256) expected="sha256 does not match";; \

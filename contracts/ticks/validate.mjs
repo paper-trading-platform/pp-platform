@@ -7,7 +7,7 @@ import { createGunzip } from "node:zlib";
 const HEADER = "symbol,ts_us,seq,price,qty,side";
 const SYMBOL = /^[A-Z0-9]{2,20}$/;
 const DECIMAL_8 = /^\d+\.\d{8}$/;
-const POSITIVE_DECIMAL_8 = /^(?:0\.0{7}[1-9]|0\.(?:0{0,6}[1-9]\d{0,6})|[1-9]\d*\.\d{8})$/;
+const POSITIVE_DECIMAL_8 = /^(?:0\.(?!0{8}$)\d{8}|[1-9]\d*\.\d{8})$/;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const INTEGER = /^\d+$/;
 const SOURCES = new Set(["binance-aggtrades", "bars-bridge", "synthetic"]);
