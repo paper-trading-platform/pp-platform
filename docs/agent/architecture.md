@@ -58,6 +58,53 @@ How schema changes ship: migrations live inside the owning service's folder and 
 ## Main flows
 None run yet. The flows that will matter most, each documented when it ships: replay to chart (Layer 1), login to live watchlist (Layer 2), market order to portfolio (Layer 3), limit order fill by the engine (Layer 4), stream reconnect and resync.
 
+**Planned data flow (Core, not built yet).** How data will travel through the whole app once Layers 1 to 4 exist. Solid arrows carry data, dotted arrows are calls and reads; cylinders are stores and topics. The Extended parts (ML, leaderboard) are left out.
+
+```mermaid
+flowchart LR
+  SRC[Historical market data<br/>files or synthetic] --> PREP[Dataset prep]
+  PREP -->|tick files| OBJ[(Object storage)]
+  OBJ --> ING[Ingestion<br/>replay at 1x-100x]
+
+  ING -->|ticks| KT[(Kafka: ticks)]
+  ING -.->|bad ticks| DLQ[(Kafka: dead letters)]
+
+  KT --> TW[Tick writer]
+  TW --> TS[(TimescaleDB<br/>ticks and bars)]
+  TW --> VK[(Valkey<br/>latest prices)]
+
+  KT --> OE[Order engine<br/>limit order book]
+  KT --> SG[Stream gateway]
+
+  BR([Browser dashboard]) <-->|REST| GW[API gateway]
+  BR <-->|live SSE| SG
+
+  GW --> AUTH[Auth]
+  GW --> MD[Market data API]
+  GW --> LED[Ledger]
+  GW -.->|admin| ING
+
+  AUTH --> PGA[(Postgres<br/>users, tokens)]
+  AUTH -.->|stream tickets| VK
+
+  MD -.-> TS
+  MD -.-> VK
+
+  LED --> PGL[(Postgres<br/>accounts, orders, fills)]
+  LED -.->|price for market orders| VK
+  LED -->|outbox| KO[(Kafka: order events)]
+
+  OE -.->|fill a crossed limit order| LED
+  KO --> OE
+  KO --> SG
+  SG -.->|checks ticket| VK
+```
+1. **Prices:** data is prepared once and replayed into Kafka on the replay clock ([ADR-017](decisions/ADR-017-replay-clock.md)); the tick writer stores every tick and the latest price per symbol; the stream gateway pushes prices live to the browser.
+2. **Requests:** the browser goes through the gateway: auth for login, the market data API for charts and search, the ledger for orders.
+3. **Orders:** the ledger fills market orders at the latest price; the order engine watches ticks and asks the ledger to fill limit orders the price crosses; every order change goes out on Kafka and reaches the browser live.
+
+The Layer 1 part of this flow, by work package, is in the [Layer 1 plan](../wp/layer-1-plan.md).
+
 ## External services
 | Service | Used for | When it fails |
 |---|---|---|
