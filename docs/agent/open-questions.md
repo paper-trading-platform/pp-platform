@@ -41,7 +41,7 @@ Everything still undecided about deployment, CI/CD, operations, the team, data, 
 ## Data
 | Question | Why it matters | Default | Needed by | Status |
 |---|---|---|---|---|
-| Which months and symbols does the demo replay? | dataset size, replay length, demo story | none yet: owner decides after the real E2a.8 probe run, from its download estimate (placeholder 30 symbols × 12 months) | E2a.3, E15.4 | open |
+| Which months and symbols does the demo replay? | dataset size, replay length, demo story | decided 2026-11-15 (owner, after the real E2a.8 run, recorded in [E2a.8](../wp/E2a.8.md)): plan A, Binance spot aggregate trades, **10 symbols first**, every trade (no sampling), the last 12 full months (2025-11 to 2026-10, so every file is in microseconds); more symbols are later downloads of the same kind. The replay plays a window, not the whole year | E2a.3, E15.4 | decided: E2a.8 Result |
 | Which data plan (A Binance, B Alpaca, C bars, D synthetic)? | decides which adapter WP Layer 1 builds | documented: the E2a.8 report's recommendation; plan D (E2a.5) is built regardless ([Layer 1 plan](../wp/layer-1-plan.md)) | E2a.2 to E2a.4 | open |
 | Replay time model | retention, `final` and "now" for replayed history | documented: the replay clock | E3.1, E4.4, E11.3 | decided: [ADR-017](decisions/ADR-017-replay-clock.md) |
 | May Binance data be used in a course project? | licensing of the replayed prices | none yet: owner decides. The download script is run by the owner, because an agent sandbox may not reach the host (E2a.3) | E2a.3 | open |

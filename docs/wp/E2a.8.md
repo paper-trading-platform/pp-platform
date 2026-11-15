@@ -1,6 +1,6 @@
 # WP E2a.8: Data source probe
 Epic E2a, layer 1, size M, type infra + test
-Status: Done (2026-11-13; real run and hidden checks pending the owner)
+Status: Done (2026-11-13; real run done by the owner 2026-11-15, see below; other hidden checks pending the owner)
 Base tag: `wp/E2a.8-base` (it needs no other WP; set it on pp-market-data `main` before the run)
 Critical area: none
 Build mode: clarify-first (default for `infra`). The fixture tests are written first.
@@ -117,3 +117,20 @@ Merged 2026-11-13 into pp-market-data `main` as `cea0660` (squash, pushed; `secr
 - Assumptions: Binance archive sizes come from a HEAD request before the download, so an archive bigger than the budget is reported `partial` (and the run stops) instead of being downloaded. The probe day is five days back, moved to the previous weekday, unless `--date` or the fixtures set it. Without a header row the Binance column names come from the docs and the report says so. `KRAKEN_BULK_URL` in `probe/sources.py` is empty until the owner fills it in.
 - New dependencies: `requests` (Apache-2.0), `websockets` (BSD-3-Clause, imported only for `--live`); dev only: pytest (MIT), ruff (MIT), mypy (MIT), types-requests (Apache-2.0). All permissive; their transitive dependencies were not separately audited.
 - Not verified: **real run: not run.** No source was contacted; the verdicts above are fixture verdicts only. The real URLs, limits, the 2025 microsecond switch, a real BTCUSDT daily zip size against the 50 MB budget (it may exceed it: raise `--max-mb`), the real websocket paths (the websocket client is tested only against a fake), and the Stooq key parameter name are all unconfirmed. Hidden check pending the owner: the real run `uv run python -m probe --out out/` from `market-data/dataset-prep/probe/`, then attach the real `report.md` here and pick the plan. If Plan B wins, a new WP (E2a.9, Alpaca adapter) is needed; none exists yet.
+
+### Real run (owner, 2026-11-15, Windows machine, `--max-mb 200`, Alpaca paper keys set)
+The owner ran `uv run python -m probe --out out/ --max-mb 200` in `market-data/dataset-prep/probe/` (day probed 2026-11-10). The report contains no key values (the tool never writes them). Verdicts:
+
+| source | status | observed |
+|---|---|---|
+| binance_daily | ok | BTCUSDT daily aggTrades zip 13.9 MB in 2.8 s (4.9 MB/s), SHA-256 matched the `.CHECKSUM`; no header row; 8 columns; **timestamps in microseconds** |
+| binance_klines | ok | 1m klines zip 70 KB; no header; microseconds |
+| binance_rest_vision, binance_rest_api | ok | both reachable from the owner's network (no 451); timestamps in milliseconds; weight headers present |
+| alpaca_rest | ok | free plan, IEX feed: trades returned; the day did not fit in 5 pages of 1000 trades; 200 calls per minute as documented |
+| kraken_ohlc, kraken_trades | ok | 721 one-minute candles per call; 1000 trades per call |
+| kraken_bulk | skipped | `KRAKEN_BULK_URL` not set (not needed) |
+| stooq | needs_key | HTML instead of CSV; the page does not name a key parameter (not needed) |
+
+Recommendation line: **Plan A**. The report's download estimate (150 GB, about 8.5 hours for 30 symbols × 12 months) scales BTCUSDT's size to every symbol and is too high; it is not the real figure for the chosen scope.
+
+**Owner decision (2026-11-15): plan A, Binance spot aggregate trades, 10 symbols first, complete data (every trade), the last 12 full months (2025-11 to 2026-10).** More symbols later. Plan B (Alpaca stocks) is not built now; it would need a new `source` value in the E0.2 manifest (a contract WP) and an E2a.9 adapter, and one replay opens one dataset, so stocks would be a separate dataset. Real sizes for the 10 symbols are not measured yet: E2a.3 gets a `--dry-run` that sums `Content-Length` from `HEAD` requests before any download.
