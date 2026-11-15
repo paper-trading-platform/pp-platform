@@ -36,6 +36,9 @@ coverage/
 /web/
 /wt-*/
 
+# Large local data: raw downloads and converted datasets (tens of GB, never committed)
+/data/
+
 # Keys and credentials: never commit
 *_id
 *_id.pub
