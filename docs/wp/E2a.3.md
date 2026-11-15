@@ -13,7 +13,7 @@ A resumable downloader for the chosen plan's monthly (or daily) files that verif
 
 ## Inputs
 - E2a.1. E2a.8's real report (URLs that worked, observed speed, the download estimate).
-- Open question "which months and symbols does the demo replay?" ([open-questions.md](../agent/open-questions.md)): answered by the owner before this WP starts, using the probe's estimate. Until then the defaults are K = 30 symbols, M = 12 months.
+- Open question "which months and symbols does the demo replay?" ([open-questions.md](../agent/open-questions.md)): answered by the owner before this WP starts, using the probe's estimate. Decided 2026-11-15: the 10 symbols and the 12 months 2025-11 to 2026-10 in [E2a.10](E2a.10.md); the script itself takes any list.
 - Open question "may Binance data be used in a course project?": answered by the owner before the real run (not before the build).
 
 ## What to build
@@ -21,6 +21,7 @@ A resumable downloader for the chosen plan's monthly (or daily) files that verif
    - fetches each archive and its `.CHECKSUM`, verifies SHA-256, keeps a `.part` file and resumes with HTTP `Range`;
    - skips files already present and verified; re-downloads a file whose checksum fails, at most 3 times;
    - at least 1 second between requests to a host, a 20-second connect timeout, backoff on 429 and 5xx, a generic `User-Agent`;
+   - `--dry-run`: for every file it would fetch, one `HEAD` request for the size, then prints files, requests and total bytes and downloads nothing; prefers the monthly archives (`.../monthly/aggTrades/<SYMBOL>/<SYMBOL>-aggTrades-YYYY-MM.zip`) when `--from` and `--to` are months, and says so if a month has no archive;
    - unreachable host: one clear line (host, error, "run this on your own machine") and exit 2.
 2. A summary at the end: files fetched, skipped, failed, bytes, time.
 
@@ -32,7 +33,7 @@ All commands run in `market-data/dataset-prep/`.
 
 | # | Command | Expected |
 |---|---|---|
-| 1 | `make test` | green; tests against a local fake HTTP server (stdlib `http.server` in a thread): resume after a cut connection gives a correct file, a wrong checksum is retried then reported, an existing verified file is skipped, an unreachable host exits 2 with the message, `--max-gb` stops the run |
+| 1 | `make test` | green; tests against a local fake HTTP server (stdlib `http.server` in a thread): `--dry-run` sums `Content-Length` without downloading, resume after a cut connection gives a correct file, a wrong checksum is retried then reported, an existing verified file is skipped, an unreachable host exits 2 with the message, `--max-gb` stops the run |
 | 2 | `make lint` | clean |
 | 3 | `git -C .. diff --stat wp/E2a.3-base -- . ':!dataset-prep'` | empty |
 
