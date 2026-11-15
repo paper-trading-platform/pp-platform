@@ -1,6 +1,6 @@
 # WP E2a.10: First real dataset (10 symbols, 12 months)
 Epic E2a, layer 1, size M, type infra
-Status: Draft, proposed 2026-11-15 after the real E2a.8 run; waits for the owner's approval
+Status: Draft, approved by the owner 2026-11-15 (proposed after the real E2a.8 run); built after E2a.3, E2a.6 and E2a.7
 Base tag: `wp/E2a.10-base` (set when E2a.2, E2a.3, E2a.6 and E2a.7 are merged)
 Critical area: none
 Build mode: clarify-first (default for `infra`; the real run is the owner's)
