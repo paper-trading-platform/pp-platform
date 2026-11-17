@@ -229,3 +229,10 @@ Format:
 - Proposed fix: for a component's first WP (and any WP that adds a toolchain), the spec lists `market-data:.github/workflows/ci.yml` as an allowed file outside the folder, and the wp skill says to push the WP branch and wait for CI before the squash merge.
 - Scope: this project (the wp skill and the spec template)
 - Status: open
+
+### 2026-11-17 A long-running command failed silently on the owner's machine (E2a.10)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: the owner ran the hour-long parallel convert; it ended without a dataset, without progress and without a message they could read. The code collected worker results in order and waited for all workers before reporting, and printed nothing while running, so the cause could not be found afterwards. Tests had only covered tiny inputs, where none of this shows.
+- Proposed fix: for any WP whose result is a command the owner runs for more than a few minutes, the acceptance checks include progress output and a failure that names what failed and arrives promptly (a test with one failing and one slow worker), and the wp skill's infra step says to ask 'what will the owner see at minute 1, 10 and on failure?'.
+- Scope: this project (the wp skill and the spec template)
+- Status: open

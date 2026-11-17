@@ -1,6 +1,6 @@
 # WP E2a.10: First real dataset (10 symbols, 12 months)
 Epic E2a, layer 1, size M, type infra
-Status: Done for the build (merged 2026-11-17, checks 1 to 3); the real run (checks 4 to 7) is the owner's and is not recorded yet
+Status: Done for the build (reopened and fixed 2026-11-17, see Reopened in the Result); the real run (checks 4 to 7) is the owner's and is not recorded yet
 Base tag: `wp/E2a.10-base` (set when E2a.2, E2a.3, E2a.6 and E2a.7 are merged)
 Critical area: none
 Build mode: clarify-first (default for `infra`; the real run is the owner's)
@@ -97,3 +97,16 @@ make first-real STEP=check
 make first-real STEP=instruments
 ```
 Paste the printed summaries here when done.
+
+### Reopened (2026-11-17): the first real convert gave no feedback and left no trace
+The owner ran `make first-real STEP=convert` on the 120 downloaded files. It did not complete, printed no progress, and left no dataset folder, so nobody could tell what had happened. The cause of that run's failure is **unknown**: the terminal history was gone and the tool removes partial output when a conversion fails. What was found by reading the code is that the parallel conversion hid every failure and every sign of life:
+- the parent collected results in symbol order (`f.result()` for ADAUSDT first), so a failure in a later symbol was not seen until the earlier ones had finished (up to an hour), and leaving the process pool waited for all running workers, so even then nothing was printed for a long time;
+- nothing at all was printed while a symbol converted, so a healthy hour and a hung one looked the same;
+- a failure said what was wrong but not in which symbol, and not that the partial output was removed.
+
+Changed, in `market-data/dataset-prep` (squash `1526275`, tests first, branch `wp/E2a.10-first-real-2`):
+- `convert` prints a line when each symbol starts, about every 10 seconds (`[BTCUSDT] 2026-03 (5/12) 41,200,000 rows, 98,000 rows/s, 7m02s`), when it is done, and `k/n symbols finished` (`dataset_prep/progress.py`; `--progress-seconds N`, 0 keeps start and done only). `first-real` prints a banner (symbols, processes, "an hour or more", Ctrl-C) and `step convert finished` or `failed (exit code N)`.
+- Workers are watched with `as_completed`: the first failure is raised at once, the other workers are **terminated** (not waited for), and the message names the symbol and file, then says the partial output was removed. A dead worker (killed from outside or out of memory) says so and points to `--jobs 1`. Ctrl-C stops cleanly (exit 130).
+- Checks: 436 tests green (13 new: the progress wrapper with a fake clock, the command with one and two processes, failure naming symbol and file for both, a dead worker, an interrupt, and that one failing worker stops a sleeping one within the test's limit instead of after it), lint and mypy clean, diff outside the folder empty. Break-it: with the workers waited for instead of terminated, the "stops the others at once" test goes red (it takes the sleeper's full 120 s); restored.
+- Not changed, and a known cost: a failed or interrupted conversion still keeps nothing (an hour or more of work is lost). A per-symbol resume would fix that and is a separate change.
+- Not verified: the real conversion with the new output (the owner reruns it); no fresh-context review (small, non-critical diff).
