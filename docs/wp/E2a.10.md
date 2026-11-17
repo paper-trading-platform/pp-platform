@@ -1,6 +1,6 @@
 # WP E2a.10: First real dataset (10 symbols, 12 months)
 Epic E2a, layer 1, size M, type infra
-Status: Ready (approved by the owner 2026-11-15; inputs E2a.2, E2a.3, E2a.6, E2a.7 merged)
+Status: Done for the build (merged 2026-11-17, checks 1 to 3); the real run (checks 4 to 7) is the owner's and is not recorded yet
 Base tag: `wp/E2a.10-base` (set when E2a.2, E2a.3, E2a.6 and E2a.7 are merged)
 Critical area: none
 Build mode: clarify-first (default for `infra`; the real run is the owner's)
@@ -59,4 +59,41 @@ The owner's real run (checks 4 to 7) and a comparison of one symbol-day against 
 - **Windows:** the Makefile target needs Git Bash; give a PowerShell form of each step in the runbook.
 
 ## Result
-<!-- Filled in when the WP is merged, and the real run (checks 4 to 7) is recorded by the owner. -->
+Merged in pp-market-data as `371c907` (squash of `wp/E2a.10-first-real`; branch kept). Build mode clarify-first: the owner confirmed the approach and chose 4 parallel processes by default and no licence guard in the Makefile (a note in the runbook instead).
+
+**What was built**
+- `dataset-prep binance ... --jobs N`: one worker process per symbol; the parent writes the single `manifest.json` and merges the id-gap warnings. `tickfile.write_dataset_with` (new) takes a callback that writes the symbol folders; `write_dataset` is now a thin caller of it, so synth and the sequential path are unchanged.
+- `dataset-prep first-real STEP` (`dataset_prep/firstreal.py`): the steps `dry-run`, `download`, `convert`, `check`, `instruments`, and `all` (the last four, stopping at the first failure). Scope in `datasets/first-real.txt`. Each step builds the arguments of the ordinary command and runs it.
+- `make first-real STEP=...` is a thin wrapper (`JOBS`, `LIST`, `RAW`, `DATASETS` variables); the README runbook gives the PowerShell form of each step.
+
+**Checks**
+| # | Result |
+|---|---|
+| 1 | `make -C market-data/dataset-prep test lint`: 422 + 52 (probe) tests pass, ruff, format and mypy clean. A test runs every step against a local fake archive host (2 symbols, one month, two days) and ends in a dataset that `validate` and `check` accept; byte-identical output of `--jobs 3` and one process; id-gap warnings survive the workers; a bad file in a worker fails the run and leaves no output |
+| 2 | test `the real list dry run`: the real 10-symbol, 12-month list against the fake host prints "120 files" and the exact byte total, and the host logs no GET of a zip |
+| 3 | `git -C market-data diff --name-only wp/E2a.10-base -- ':!dataset-prep'` is empty |
+| 4 to 7 | **not run: the owner's real run** |
+
+**Deviations**
+- The spec allowed "a Makefile target (or an equivalent script)". The logic is a Python command, so the offline test can run it and PowerShell users need no `make`; the Makefile only wraps it.
+- No fresh-context review (not a critical area, diff is moderate). No break-it check was asked for.
+
+**Assumptions**
+- The converted dataset folder is named by the list file (`dataset =`), and is also the manifest `datasetId`.
+- `convert` on a non-empty folder stops with the remove command for both shells; it never deletes by itself.
+- `check` uses the same `--jobs`.
+
+**New dependencies:** none.
+
+**Not verified**
+- The real run (dry-run size, download, convert time and rows per symbol, the `check` report, `instruments.json`). The speed-up of `--jobs 4` on 1.2 billion rows is a prediction from the trial (99,000 rows per second per process), not a measurement. The owner's own download was already verified (120 files, 17.26 GB) before this WP.
+- The Makefile target was run only for its usage message and an invalid step; the PowerShell commands in the README were not run in PowerShell (they are the same command line as Git Bash).
+- Whether Binance data may be used in a course project is still open.
+
+**How the owner runs it** (from `market-data/dataset-prep/`; the archives are already in `data/raw/binance`):
+```
+make first-real STEP=convert JOBS=4      # PowerShell: uv run dataset-prep first-real convert --jobs 4
+make first-real STEP=check
+make first-real STEP=instruments
+```
+Paste the printed summaries here when done.

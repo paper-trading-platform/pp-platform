@@ -52,7 +52,7 @@ Four lanes run in parallel after the glue WPs. Approval column: filled in on the
 | 6 | [E2a.6](E2a.6.md) Dataset check CLI | A | `dataset-prep/` | E2a.1 | auto-TDD | none | approved 2026-11-10 |
 | 7 | [E2a.7](E2a.7.md) Instrument seed | A | `dataset-prep/` | E2a.1, E0.16 | auto-TDD | none | approved 2026-11-10 |
 | 8 | [E2a.2](E2a.2.md) + [E2a.3](E2a.3.md) (plan A) **or** E2a.9 Alpaca adapter (plan B, not specced) **or** [E2a.4](E2a.4.md) (plan C) | A | `dataset-prep/` | E2a.1, the probe report | per spec | none | approved 2026-11-10 |
-| 8b | [E2a.10](E2a.10.md) First real dataset: 10 symbols, 12 months (proposed 2026-11-15) | A | `dataset-prep/` | E2a.2, E2a.3, E2a.6, E2a.7 | clarify-first | none | approved 2026-11-15 |
+| 8b | [E2a.10](E2a.10.md) First real dataset: 10 symbols, 12 months (built 2026-11-17; real run pending) | A | `dataset-prep/` | E2a.2, E2a.3, E2a.6, E2a.7 | clarify-first | none | approved 2026-11-15 |
 | 9 | [E2.1](E2.1.md) Tick file reader ★ | B | `ingestion/` | E0.2, E0.16 | auto-TDD | none | approved 2026-11-10 |
 | 10 | [E2.2](E2.2.md) Replay scheduler ★ | B | `ingestion/` | E2.1 | auto-TDD | none | approved 2026-11-10 |
 | 11 | [E2.3](E2.3.md) Kafka producer wrapper | B | `ingestion/` | E2.1, E0.3, E0.4 | auto-TDD | none | approved 2026-11-10 |
