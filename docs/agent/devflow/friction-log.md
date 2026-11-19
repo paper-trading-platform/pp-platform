@@ -236,3 +236,10 @@ Format:
 - Proposed fix: for any WP whose result is a command the owner runs for more than a few minutes, the acceptance checks include progress output and a failure that names what failed and arrives promptly (a test with one failing and one slow worker), and the wp skill's infra step says to ask 'what will the owner see at minute 1, 10 and on failure?'.
 - Scope: this project (the wp skill and the spec template)
 - Status: open
+
+### 2026-11-19 Shell tool turned a backslash-n inside a script into a real newline (E3.1)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: a Python edit script run through a Bash heredoc wrote `\n` as a line break inside a Go string literal, and the file no longer compiled; a plain command without any removal was also blocked once by the removal safety check.
+- Proposed fix: none new; edit files with the editor tool and never put escape sequences in a shell-fed script. Same family as the 2026-11-13 heredoc entry.
+- Scope: this project
+- Status: open (low)
