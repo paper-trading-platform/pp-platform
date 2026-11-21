@@ -39,6 +39,7 @@ Docs structure: agent-kit 1.7
 - Critical areas (extra care when changing): `docs/agent/critical.md`
 - Environment and how to run: `docs/agent/context.md`
 - Architecture and module map: `docs/agent/architecture.md`
+- Database layout (every table, guards, indexes, measured examples, normalization) and the one-database `schema.sql`: `docs/database/README.md`
 - Code rules, overall and per stack: `docs/agent/conventions.md`, `docs/agent/conventions/`
 - What to test and how: `docs/agent/testing.md`
 - Branches, PRs, release: `docs/agent/release.md`
