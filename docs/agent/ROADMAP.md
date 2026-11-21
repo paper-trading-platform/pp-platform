@@ -26,7 +26,7 @@ The short version, for the owner and for agents. Each line links to where the de
 ## Now
 - [ ] Toolchain on teammates' machines: the owner's machine has .NET 10, Go 1.27, Node 26 (via nvm), make and uv (checked 2026-11-06; [context.md](context.md)).
 - [x] Layer 0 is complete (2026-11-10): E0.1 to E0.10, E0.12 and the four domain-repo CI WPs (E0.6-md, E0.6-tr, E0.6-ie, E0.6-web) are Done; E0.11 and release bundles are deferred. Next is the first friction-log triage, then Layer 1.
-- [ ] Starter WP specs: [E6.3](../wp/E6.3.md) and [E7.1](../wp/E7.1.md) are Ready; next E5.4, E3.1, E1.5, E11.5, E3.6 (plus E0.1's remainder).
+- [ ] Starter WP specs: E6.3 (done 2026-11-21, with E6.1 ledger schema and E1.1 auth database) and [E7.1](../wp/E7.1.md) are Ready; next E5.4, E3.1, E1.5, E11.5, E3.6 (plus E0.1's remainder).
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
 ## Next
