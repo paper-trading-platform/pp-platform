@@ -30,7 +30,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
 ## Next
-- [ ] Layer 1 ([plan](../wp/layer-1-plan.md), [ADR-017](decisions/ADR-017-replay-clock.md) replay clock), all specs approved 2026-11-10: E0.14, E0.16, E2a.8 and E2a.1 done (2026-11-13), E2a.5 done too, next E2a.6, E2a.7 (the owner runs the E2a.8 probe for real and picks plan A to D, which decides E2a.2 to E2a.4), and in parallel E2.1, E3.1 (done 2026-11-19), E3.2 (done 2026-11-20), E3.3 and E4.1 (merged 2026-11-22), E3.4, E3.5, E4.2, E4.3 and E4.4 (merged 2026-11-22), E11.1. Ends with E3.6 and E0.15 (`make -C deploy up-app`).
+- [ ] Layer 1 ([plan](../wp/layer-1-plan.md), [ADR-017](decisions/ADR-017-replay-clock.md) replay clock), all specs approved 2026-11-10: E0.14, E0.16, E2a.8 and E2a.1 done (2026-11-13), E2a.5 done too, next E2a.6, E2a.7 (the owner runs the E2a.8 probe for real and picks plan A to D, which decides E2a.2 to E2a.4), and in parallel E2.1, E3.1 (done 2026-11-19), E3.2 (done 2026-11-20), E3.3 and E4.1 (merged 2026-11-22), E3.4, E3.5, E4.2, E4.3 and E4.4 (merged 2026-11-22), E3.6, E11.1, E11.2, E11.3 and E0.15 (merged 2026-11-22). Ends with E3.6 and E0.15 (`make -C deploy up-app`).
 - [ ] Friction follow-ups from the first triage (2026-11-10, [friction log](devflow/friction-log.md)):
   - docs: fix the Redis/MinIO rows in the build roadmap and add a grep check to `make docs`;
   - experiments: a standard fresh-context review for every contract WP (try on the next one), and the first E6.3 and E7.1 comparison with this project's own protocol;

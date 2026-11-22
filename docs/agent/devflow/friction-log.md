@@ -4,6 +4,22 @@ One entry per problem. Newest first. Write it at handoff, while the evidence is 
 
 Format:
 ```
+### 2026-11-22 Squashing stacked WP branches leaves stale files, and a hook blocks the repair
+- Symptom: three stacked branches (E4.4, E4.3, E4.2) were squash-merged one by one; a file the later branch had renamed (`ReplayClock.cs` to `Valkey.cs`) stayed in the tree and broke the build on two intermediate commits. The pre-commit hook refused an `--amend` outside a squash state, but the push had already gone out, so a follow-up commit was needed.
+- Evidence: umbrella run of 2026-11-22; commits `1bd7575`, `dfb507d`, then `d2d01b2` in pp-market-data.
+- Proposed fix: for a stack, merge only the tip branch (one squash, one commit) or check `git diff --name-status main wp/<tip>` for the folder after each squash and before the commit. Do not chain `git commit ... ; git push` with `;` after a command that may fail.
+- Candidate source: new (a note for the `wp` skill)
+- Scope: project-only
+- Status: open (medium)
+
+### 2026-11-22 A planted-bug check that cannot fail is not a check
+- Symptom: E3.6's "commit offsets before the insert" planted bug passed the end-to-end test in 9 of 9 runs, even with many random kills: PostgreSQL finishes an INSERT it already received when the client dies, so a SIGKILL cannot expose it reliably.
+- Evidence: E3.6 Result; the fix was a watcher that compares committed offsets with stored rows while the replay runs.
+- Proposed fix: when a spec demands a planted-bug check, run it before calling the test done and, if it does not go red, assert the property directly (an invariant sampled during the run) instead of relying on a lucky crash. Add that sentence to the test-type WP template.
+- Candidate source: new
+- Scope: general (agent-kit candidate)
+- Status: open (medium)
+
 ### <YYYY-MM-DD> <short title>
 - Symptom: what happened, in one or two lines
 - Evidence: command output, file, WP, run record
