@@ -1,0 +1,111 @@
+# The application profile (E0.15): the Layer 1 services on top of the dev stack (E0.4).
+# Applied by `make -C deploy up-app`, together with docker-compose.yml and docker-compose.local.yml.
+#
+#   timescale ─ tick-writer-migrate ─┐
+#   kafka + kafka-init + valkey ─────┴─ tick-writer ─┐
+#   timescale ─ market-data-api-migrate ─ market-data-api ─┼─ ingestion (autostarts the replay)
+#                                         dashboard ───────┘ (proxies /api/market-data/ to market-data-api)
+#
+# Start order is by health and completion, never by sleeping. Build contexts are the domain repos cloned inside this folder's
+# parent (`make clone` in the umbrella first). Secrets come from compose/.env only; this file has names, never values.
+# The replay's control API (ingestion :8081) is not published on a host port: it has no authentication in Layer 1.
+
+x-timescale-wait: &timescale-ready
+  timescale:
+    condition: service_healthy
+
+services:
+  tick-writer-migrate:
+    build:
+      context: ../../market-data/tick-writer
+    image: pp/tick-writer:dev
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      TICKS_DB_URL: postgres://tickwriter:${TICKWRITER_DB_PASSWORD:?set TICKWRITER_DB_PASSWORD in compose/.env}@timescale:5432/ticks
+    depends_on:
+      <<: *timescale-ready
+
+  market-data-api-migrate:
+    build:
+      context: ../../market-data/market-data-api
+    image: pp/market-data-api:dev
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      MARKETDATA_DB_CONNECTION: Host=timescale;Port=5432;Database=marketdata;Username=marketdata;Password=${MARKETDATA_DB_PASSWORD:?set MARKETDATA_DB_PASSWORD in compose/.env}
+      INSTRUMENTS_SEED_PATH: /seed/instruments.json
+    volumes:
+      # written by `make -C deploy demo-data` (E2a.7: instruments from-dataset)
+      - ../../data/datasets/${REPLAY_DATASET:-demo-synth}/instruments.json:/seed/instruments.json:ro
+    depends_on:
+      <<: *timescale-ready
+
+  tick-writer:
+    image: pp/tick-writer:dev
+    command: ["run"]
+    restart: unless-stopped
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      TICKS_DB_URL: postgres://tickwriter:${TICKWRITER_DB_PASSWORD:?set TICKWRITER_DB_PASSWORD in compose/.env}@timescale:5432/ticks
+      VALKEY_ADDR: valkey:6379
+    depends_on:
+      tick-writer-migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  market-data-api:
+    image: pp/market-data-api:dev
+    restart: unless-stopped
+    environment:
+      MARKETDATA_DB_CONNECTION: Host=timescale;Port=5432;Database=marketdata;Username=marketdata;Password=${MARKETDATA_DB_PASSWORD:?set MARKETDATA_DB_PASSWORD in compose/.env}
+      # the read-only role: it can select from the three bar views and from nothing else (ADR-008)
+      MARKETDATA_TICKS_CONNECTION: Host=timescale;Port=5432;Database=ticks;Username=marketdata_reader;Password=${MARKETDATA_READER_PASSWORD:?set MARKETDATA_READER_PASSWORD in compose/.env}
+      VALKEY_ADDR: valkey:6379
+    ports:
+      - "${MARKET_DATA_API_PORT:-8080}:8080"
+    depends_on:
+      market-data-api-migrate:
+        condition: service_completed_successfully
+      # the views and the grants to marketdata_reader are made by tick-writer's migrate run
+      tick-writer-migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  ingestion:
+    build:
+      context: ../../market-data/ingestion
+    image: pp/ingestion:dev
+    restart: unless-stopped
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      DATASETS_DIR: /datasets
+      REPLAY_AUTOSTART_DATASET: ${REPLAY_DATASET:-demo-synth}
+      REPLAY_AUTOSTART_SPEED: ${REPLAY_SPEED:-100}
+    volumes:
+      - ../../data/datasets:/datasets:ro
+    # no `ports`: the control API stays on the compose network
+    depends_on:
+      tick-writer:
+        condition: service_healthy
+      market-data-api:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ../../web/dashboard
+    image: pp/dashboard:dev
+    restart: unless-stopped
+    environment:
+      MARKET_DATA_API_UPSTREAM: http://market-data-api:8080
+    ports:
+      - "${DASHBOARD_PORT:-8088}:8080"
+    depends_on:
+      market-data-api:
+        condition: service_healthy
