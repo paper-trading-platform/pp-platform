@@ -3,13 +3,14 @@
 -- GENERATED from the real migrations, not written by hand (docs/database/build-schema.py):
 --   auth    <- identity-edge/auth   EF Core migration `Initial` (dotnet ef migrations script 0)
 --   ledger  <- trading/ledger       EF Core migration `Initial` (dotnet ef migrations script 0)
+--   marketdata <- market-data/market-data-api EF Core migration `Initial` (dotnet ef migrations script 0)
 --   ticks   <- market-data/tick-writer/migrations/0001..0003 (plain SQL)
 -- The EF bookkeeping table (__EFMigrationsHistory) is left out.
 --
--- In the running system these are THREE separate databases (auth, ledger, ticks) owned by three services; no
+-- In the running system these are FOUR separate databases (auth, ledger, marketdata, ticks) owned by three services; no
 -- service reads another's tables (ADR-003). This file merges them only for documentation and for reuse in another
 -- project. Needs PostgreSQL 17 with the TimescaleDB extension (the ticks part). Run it on an empty database.
--- Verified by applying it to timescale/timescaledb:2.17.2-pg17 (2026-11-21).
+-- Verified by applying it to timescale/timescaledb:2.17.2-pg17 (2026-11-22).
 
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
@@ -261,6 +262,35 @@ CREATE TRIGGER orders_guard BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTIO
 CREATE TRIGGER accounts_no_delete BEFORE DELETE ON accounts FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 
 CREATE TRIGGER accounts_no_truncate BEFORE TRUNCATE ON accounts FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+
+-- ============================================================================
+-- MARKETDATA (market-data/market-data-api): instruments and their search indexes
+-- ============================================================================
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE TABLE instruments (
+    symbol text NOT NULL,
+    name text NOT NULL,
+    exchange text NOT NULL,
+    currency text NOT NULL,
+    tick_size bigint NOT NULL,
+    status text NOT NULL,
+    synthetic boolean NOT NULL,
+    updated_at timestamp with time zone NOT NULL DEFAULT (now()),
+    CONSTRAINT "PK_instruments" PRIMARY KEY (symbol),
+    CONSTRAINT ck_instruments_currency CHECK (currency = 'USD'),
+    CONSTRAINT ck_instruments_exchange CHECK (btrim(exchange) <> ''),
+    CONSTRAINT ck_instruments_name CHECK (btrim(name) <> ''),
+    CONSTRAINT ck_instruments_status CHECK (status IN ('active','disabled')),
+    CONSTRAINT ck_instruments_symbol CHECK (symbol ~ '^[A-Z0-9]{2,20}$'),
+    CONSTRAINT ck_instruments_tick_size CHECK (tick_size > 0)
+);
+
+CREATE INDEX ix_instruments_symbol_trgm ON instruments USING gin (symbol gin_trgm_ops);
+
+CREATE INDEX ix_instruments_name_trgm ON instruments USING gin (lower(name) gin_trgm_ops);
+
+CREATE INDEX ix_instruments_symbol_prefix ON instruments (symbol text_pattern_ops);
 
 -- ============================================================================
 -- TICKS (market-data/tick-writer): TimescaleDB hypertable, bars as continuous aggregates

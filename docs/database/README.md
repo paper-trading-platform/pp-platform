@@ -1,24 +1,26 @@
 # The database of the platform
 
-Written 2026-11-21 from the real migrations (E3.1, E6.1, E1.1). If a migration changes, this page and `schema.sql` change in the same WP ([AGENTS.md](../../AGENTS.md): a doc that contradicts the code is a bug).
+Written 2026-11-21 from the real migrations (E3.1, E6.1, E1.1), extended 2026-11-22 with E4.1. If a migration changes, this page and `schema.sql` change in the same WP ([AGENTS.md](../../AGENTS.md): a doc that contradicts the code is a bug).
 
 | File | What it is |
 |---|---|
 | [schema.sql](schema.sql) | The whole layout as if it were **one** database. Generated, applied to a fresh TimescaleDB 2.17.2 on PostgreSQL 17 without errors. Meant to be reused. |
 | [build-schema.py](build-schema.py) | The generator (the commands are in its header). Never edit `schema.sql` by hand. |
-| [benchmarks.sql](benchmarks.sql) | The script behind the numbers in section 4. Runs on a database created from `schema.sql`. |
+| [benchmarks.sql](benchmarks.sql) | The script behind the numbers 1 to 4 in section 4. Runs on a database created from `schema.sql`. |
+| [benchmarks-instrument-search.sql](benchmarks-instrument-search.sql) | The script behind number 5 (instrument search). Runs on any empty database with `pg_trgm`. |
 
 ## 1. Who owns what
 
-The running system has **three** databases, each owned by one service ([ADR-003](../agent/decisions/ADR-003-no-shared-code.md): no shared code, and no service reads another's tables). `schema.sql` merges them only for documentation.
+The running system has **four** databases, each owned by one service ([ADR-003](../agent/decisions/ADR-003-no-shared-code.md): no shared code, and no service reads another's tables). `schema.sql` merges them only for documentation.
 
 | Database | Server (dev stack) | Owner service | Schema lives in | Format |
 |---|---|---|---|---|
 | `auth` | `pg-auth`, port 5433 | `identity-edge/auth` | `src/Auth.Api/Infrastructure/Persistence/Migrations` | EF Core migrations plus hand-written SQL |
 | `ledger` | `pg-ledger`, port 5434 | `trading/ledger` | `src/Ledger.Api/Infrastructure/Persistence/Migrations` | EF Core migrations plus hand-written SQL |
+| `marketdata` | `timescale`, port 5435 | `market-data/market-data-api` | `src/MarketData.Api/Infrastructure/Persistence/Migrations` | EF Core migrations plus hand-written SQL |
 | `ticks` | `timescale`, port 5435 | `market-data/tick-writer` | `migrations/*.sql` | plain SQL, embedded in the binary |
 
-The empty database and its login are created by the dev stack (`deploy/compose/init/*.sh`); the service creates everything inside it with its `migrate` command, run as a one-shot job, not at API start-up. A `marketdata` database is also created on the TimescaleDB server for the market-data API (E4), but it has no tables yet. There is no `instruments` table anywhere: instruments are a seed file in `contracts/`, and `symbol` is plain text in every table (an FK across databases is not possible, and the contracts are the agreement).
+The empty database and its login are created by the dev stack (`deploy/compose/init/*.sh`); the service creates everything inside it with its `migrate` command, run as a one-shot job, not at API start-up. The `marketdata` database (same server as `ticks`, its own login) holds the instruments, loaded from the seed file of [contracts/instruments](../../contracts/instruments/FORMAT.md) by `MarketData.Api migrate` (E4.1). `symbol` is plain text in every other table: a foreign key cannot cross databases, and the contracts are the agreement.
 
 ## 2. Tables
 
@@ -41,6 +43,11 @@ The empty database and its login are created by the dev stack (`deploy/compose/i
 | `idempotency_keys` | one row per request key | PK (`account_id`, `key`), `request_hash`, `status`, stored response |
 
 Money columns are `bigint` in fixed scales ([ADR-010](../agent/decisions/ADR-010-money-representation.md): price and quantity at 8 decimals, cash in micro-USD). No `numeric`, `real` or `double` column exists, and a test reads `information_schema` to prove it.
+
+### marketdata
+| Table | Purpose | Key columns |
+|---|---|---|
+| `instruments` | the tradable symbols, upserted from `instruments.json` | `symbol` (PK, CHECK `^[A-Z0-9]{2,20}$`), `name`, `exchange`, `currency` (`USD`), `tick_size` (`bigint`, scale 8, greater than 0), `status` (`active`, `disabled`), `synthetic` |
 
 ### ticks (TimescaleDB)
 | Object | Purpose |
@@ -79,6 +86,8 @@ Every index below has a reason tied to a query a later WP will run. Primary keys
 | `ix_ledger_entries_account` `(account_id, id)` | history and reconciliation of one account (E8.4, E16.1) |
 | `ux_users_email_lower` `(lower(email))` | login by email, case-insensitive |
 | `ux_refresh_tokens_hash`, `ix_refresh_tokens_family`, `ix_refresh_tokens_user` | the rotation `UPDATE ... WHERE token_hash = ...`, revoking a whole family, a user's tokens (E1.5) |
+| `ix_instruments_symbol_trgm` and `ix_instruments_name_trgm` (GIN, `gin_trgm_ops`, the second on `lower(name)`) | prefix and typo search on instruments (E4.1): `LIKE 'abc%'` and the similarity operator `%` both use them |
+| `ix_instruments_symbol_prefix` `(symbol text_pattern_ops)` | one- and two-letter symbol prefixes, which a trigram index cannot serve (it needs 3 characters) |
 | `ticks_symbol_ts_seq_key` `(symbol, ts, seq)` | idempotent insert, and "ticks of one symbol in a time range" |
 | `ticks_ts_idx` (made by TimescaleDB) | time-range scans, chunk exclusion |
 
@@ -86,7 +95,7 @@ Every index below has a reason tied to a query a later WP will run. Primary keys
 
 ### Measured examples (real `EXPLAIN (ANALYZE, BUFFERS)`)
 
-Method: a throwaway TimescaleDB 2.17.2 / PostgreSQL 17 container on the developer's Windows laptop, a database built from `schema.sql`, **synthetic** data (400,000 orders over 200 accounts, 1,000,200 outbox rows of which 200 unpublished, 3,000,000 ticks over 3 days and 5 symbols), `VACUUM ANALYZE`, warm cache. The script is [benchmarks.sql](benchmarks.sql). The whole script was run twice; the ranges below span both runs. These are laptop timings of a small dataset, good for the *shape* of the improvement, not for capacity planning.
+Method: a throwaway TimescaleDB 2.17.2 / PostgreSQL 17 container on the developer's Windows laptop, a database built from `schema.sql`, **synthetic** data (400,000 orders over 200 accounts, 1,000,200 outbox rows of which 200 unpublished, 3,000,000 ticks over 3 days and 5 symbols), `VACUUM ANALYZE`, warm cache. The script is [benchmarks.sql](benchmarks.sql). The whole script was run twice; the ranges below span both runs (number 5 ran once, on 162,912 synthetic instruments). These are laptop timings of a small dataset, good for the *shape* of the improvement, not for capacity planning.
 
 | # | Query | Without the index | With it | What the plan shows |
 |---|---|---|---|---|
@@ -95,8 +104,9 @@ Method: a throwaway TimescaleDB 2.17.2 / PostgreSQL 17 container on the develope
 | 3 | Next 100 unpublished outbox rows, `FOR UPDATE SKIP LOCKED` (1,000,200 rows, 200 unpublished) | 47 to 91 ms, scans all 1,000,000 published rows | 0.2 to 0.4 ms, 3 index buffers | the partial index is **16 kB**, a full `(id, published_at)` index is 30 MB; its size follows the backlog, not the history |
 | 4a | One day of 1-minute bars of one symbol, from raw ticks | 67 ms (200,000 ticks aggregated) | 1.5 to 1.8 ms from `bars_1m` | chunk exclusion already leaves one 1-day chunk; the continuous aggregate returns 1,440 pre-computed rows |
 | 4b | Daily bars of one symbol over 3 days | 138 ms (600,000 ticks) | 0.14 ms from `bars_1d` | the hierarchy `bars_1d` on `bars_1m` on `ticks` |
+| 5 | Typo search `BTCUDST` over 162,912 instruments (second script, [benchmarks-instrument-search.sql](benchmarks-instrument-search.sql)) | 517 ms, parallel sequential scan | 0.97 ms; prefix search `BTC` 0.81 ms; two-letter prefix `BT` 0.11 ms from the btree | a bitmap-OR of three index scans (symbol trigram, name trigram, symbol prefix); the three indexes cost 3.8 + 8.8 + 3.9 MB for 162,912 rows |
 
-What to say about them: (1) an index must match the `WHERE` and the `ORDER BY` together; (2) and (3) a partial index is the right size for a hot subset and stays tiny as history grows; (4) pre-aggregation moves work from read time to write time, and the "real-time" aggregate still includes ticks newer than the last refresh. Plans, `Buffers` counts and the full raw output come from the script, so the numbers are reproducible, not remembered.
+What to say about them: (5) a trigram index turns a fuzzy match from a scan of every row into a few index probes, and a different index kind (btree `text_pattern_ops`) is still needed for queries shorter than a trigram; (1) an index must match the `WHERE` and the `ORDER BY` together; (2) and (3) a partial index is the right size for a hot subset and stays tiny as history grows; (4) pre-aggregation moves work from read time to write time, and the "real-time" aggregate still includes ticks newer than the last refresh. Plans, `Buffers` counts and the full raw output come from the script, so the numbers are reproducible, not remembered.
 
 ## 5. Normalization
 
@@ -139,6 +149,6 @@ It breaks all three normal forms, and each break produces a classic anomaly that
 The design question we answered each time was the same: is this fact stored once? If it is stored twice for speed, who proves the two agree?
 
 ## 6. What is not here yet
-- The market-data API's own tables (E4) and any watchlist storage (E11): no schema exists yet.
+- Watchlist storage (E4.5, E11): no schema exists yet. It will live in the `marketdata` database next to `instruments`.
 - Redis keys (latest price, stream tickets) are not a database schema: their shape is in `contracts/` ([ADR-008](../agent/decisions/ADR-008-published-read-models.md)).
 - Retention and compression of `ticks` are off by default and set by environment variables (E3.1).
