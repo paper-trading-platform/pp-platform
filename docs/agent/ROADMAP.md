@@ -30,7 +30,7 @@ The short version, for the owner and for agents. Each line links to where the de
 - [ ] Baseline runs of E6.3 and E7.1 (tag `wp/<ID>-base` first; hidden checks prepared outside the repo). They touch different folders, so they can run in parallel.
 
 ## Next
-- [ ] Layer 2 auth (critical, unmerged until the owner says): E1.1 merged; E1.1 to E1.5 merged (2026-11-23, [E1.4](../wp/E1.4.md), [E1.5](../wp/E1.5.md)); next E1.6, then E12 and E11.4.
+- [ ] Layer 2 auth (critical, unmerged until the owner says): E1.1 merged; E1.1 to E1.5, E12.1, E12.3 and E11.4 merged (2026-11-23); E1.6 ([Result](../wp/E1.6.md)) and E12.2 ([Result](../wp/E12.2.md)) built and reviewed, waiting for the owner's OK to merge; next the ticket-key contract WP, the compose WP for auth and the gateway, then E5.1.
 - [ ] Layer 1 ([plan](../wp/layer-1-plan.md), [ADR-017](decisions/ADR-017-replay-clock.md) replay clock), all specs approved 2026-11-10: E0.14, E0.16, E2a.8 and E2a.1 done (2026-11-13), E2a.5 done too, next E2a.6, E2a.7 (the owner runs the E2a.8 probe for real and picks plan A to D, which decides E2a.2 to E2a.4), and in parallel E2.1, E3.1 (done 2026-11-19), E3.2 (done 2026-11-20), E3.3 and E4.1 (merged 2026-11-22), E3.4, E3.5, E4.2, E4.3 and E4.4 (merged 2026-11-22), E3.6, E11.1, E11.2, E11.3, E0.15 and E7.1 (merged 2026-11-22); E1.2 and E1.3 built and reviewed on branches, E1.4 in progress. Ends with E3.6 and E0.15 (`make -C deploy up-app`).
 - [ ] Friction follow-ups from the first triage (2026-11-10, [friction log](devflow/friction-log.md)):
   - docs: fix the Redis/MinIO rows in the build roadmap and add a grep check to `make docs`;
