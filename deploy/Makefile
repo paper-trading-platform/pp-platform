@@ -2,11 +2,11 @@
 COMPOSE := docker compose --env-file compose/.env -f compose/docker-compose.yml -f compose/docker-compose.local.yml
 # The application profile (E0.15) is a third file on top of the two above.
 COMPOSE_APP := $(COMPOSE) -f compose/docker-compose.app.yml
-APP_SERVICES := tick-writer market-data-api ingestion dashboard
+APP_SERVICES := tick-writer market-data-api ingestion auth gateway dashboard
 HEALTHY_SERVICES := kafka pg-auth pg-ledger timescale valkey seaweedfs
 INIT_SERVICES := kafka-init seaweedfs-init
 
-.PHONY: test lint up down ps logs nuke require-env demo-data up-app test-app
+.PHONY: test lint up down ps logs nuke require-env demo-data up-app test-app app-secrets
 
 require-env:
 	@test -f compose/.env || { echo "missing compose/.env; copy compose/.env.example to compose/.env and set local passwords"; exit 1; }
@@ -41,8 +41,12 @@ demo-data:
 	@if [ -f ../data/datasets/$(DEMO_DATASET)/manifest.json ]; then 		echo "demo-data: data/datasets/$(DEMO_DATASET) exists, nothing to do"; 	else 		cd ../market-data/dataset-prep && 		uv run dataset-prep synth --seed 7 --symbols BTCUSDT,ETHUSDT,SOLUSDT --start 2026-01-02 --days 1 --rate 0.2 --out ../../data/datasets/$(DEMO_DATASET) && 		uv run dataset-prep instruments from-dataset ../../data/datasets/$(DEMO_DATASET); 	fi
 
 # The dependency stack, the demo data, then the services; `up -d --wait` returns when everything is healthy or completed.
-up-app: require-env up demo-data
+up-app: require-env up demo-data app-secrets
 	@$(COMPOSE_APP) up -d --build --wait $(APP_SERVICES)
+
+# The signing key and the first admin for auth (E0.19), written to compose/.env (gitignored) only where missing; nothing is printed.
+app-secrets: require-env
+	@sh compose/app-secrets.sh
 
 test-app: require-env
 	@sh compose/checks/app.sh

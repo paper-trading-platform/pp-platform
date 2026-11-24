@@ -56,3 +56,20 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 - **The root `make up` stays the dependency stack only.** The dashboard is at `http://localhost:8088/market`.
 - **Passwords in connection URLs:** `TICKWRITER_DB_PASSWORD` goes into a `postgres://` URL, so use letters, digits, `-`, `_`
   and `.` only (no `@`, `:`, `/`, `?`, `#` or `%`).
+
+## Auth and the gateway (E0.19)
+
+`make -C deploy up-app` also starts `auth-migrate` (one-shot: migrations and the first admin), `auth` and `gateway`:
+
+| Service | Address | Notes |
+|---|---|---|
+| gateway | `http://localhost:8089` (`GATEWAY_PORT`) | the contract's paths (`/api/auth/...`, `/api/market/...`, `/api/ledger/...`, `/api/admin/replay/...`); checks tokens and permissions; `/health` is 503 until the ledger exists |
+| auth | not published | reached by the gateway and the dashboard over the `edge` network (alias `auth-edge`) |
+
+- **Secrets:** `make -C deploy app-secrets` (run by `up-app`) writes `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `AUTH_JWT_PRIVATE_KEY_PEM` to your `compose/.env` (gitignored) when they are missing, and never changes a value that is set. The admin sign-in is the first two. Nothing secret is printed.
+- **Trust:** auth believes `X-Forwarded-For` only from the `edge` subnet (`EDGE_SUBNET`, default `172.30.0.0/24`), which holds auth, the gateway and the dashboard. If the subnet clashes with a network of yours, change `EDGE_SUBNET` in `.env`.
+- **The dashboard** still proxies `/api/market-data` and `/api/auth` directly (to market-data-api and to auth); a later change routes it through the gateway.
+- `make -C deploy test-app` checks all of it against the running stack: register, sign in, `/me`, trader 403 and admin 200 on the replay control, a stream ticket in Valkey (TTL, the user's id, `GETDEL` once), refresh rotation and reuse, and that a peer outside the edge network cannot choose its own client address.
+- **Local development only:** the secrets are in the environment of the containers, so `docker inspect` and `docker compose config` show them (do not paste their output anywhere); Kubernetes will use secrets or a file mount. Every published port is bound to `127.0.0.1`, so nothing here is reachable from other machines (Valkey and the databases have no password beyond the ones in `.env`).
+- If you clear `ADMIN_PASSWORD` in `.env` while the auth database volume survives, `app-secrets` makes a new password but the old admin stays in the database: run `make -C deploy nuke`, or reset that admin's password.
+- The edge subnet also contains the network's gateway address (`.1`); on Linux a process on the host can reach the containers from it. For a local stack that is fine; a stricter setup gives the three services fixed addresses and trusts only those.

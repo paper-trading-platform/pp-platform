@@ -1,7 +1,7 @@
 services:
   kafka:
     ports:
-      - "29092:29092"
+      - "127.0.0.1:29092:29092"
     environment:
       KAFKA_CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_NODE_ID: "1"
@@ -27,7 +27,7 @@ services:
 
   pg-auth:
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in compose/.env}
       AUTH_DB_NAME: ${AUTH_DB_NAME:?set AUTH_DB_NAME in compose/.env}
@@ -36,7 +36,7 @@ services:
 
   pg-ledger:
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in compose/.env}
       LEDGER_DB_NAME: ${LEDGER_DB_NAME:?set LEDGER_DB_NAME in compose/.env}
@@ -45,7 +45,7 @@ services:
 
   timescale:
     ports:
-      - "5435:5432"
+      - "127.0.0.1:5435:5432"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in compose/.env}
       TICKWRITER_DB_PASSWORD: ${TICKWRITER_DB_PASSWORD:?set TICKWRITER_DB_PASSWORD in compose/.env}
@@ -54,11 +54,11 @@ services:
 
   valkey:
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   seaweedfs:
     ports:
-      - "8333:8333"
+      - "127.0.0.1:8333:8333"
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in compose/.env}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in compose/.env}

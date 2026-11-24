@@ -1,14 +1,23 @@
-# The application profile (E0.15): the Layer 1 services on top of the dev stack (E0.4).
+# The application profile (E0.15, E0.19): the Layer 1 services, then auth and the gateway, on top of the dev stack (E0.4).
 # Applied by `make -C deploy up-app`, together with docker-compose.yml and docker-compose.local.yml.
 #
 #   timescale ─ tick-writer-migrate ─┐
 #   kafka + kafka-init + valkey ─────┴─ tick-writer ─┐
 #   timescale ─ market-data-api-migrate ─ market-data-api ─┼─ ingestion (autostarts the replay)
 #                                         dashboard ───────┘ (proxies /api/market-data/ to market-data-api)
+#   pg-auth ─ auth-migrate ─ auth (+ valkey) ─ gateway   (E0.19; auth, gateway and dashboard share the `edge` network)
 #
 # Start order is by health and completion, never by sleeping. Build contexts are the domain repos cloned inside this folder's
 # parent (`make clone` in the umbrella first). Secrets come from compose/.env only; this file has names, never values.
 # The replay's control API (ingestion :8081) is not published on a host port: it has no authentication in Layer 1.
+
+# The `edge` network (E0.19): auth, the gateway and the dashboard. Auth trusts X-Forwarded-For only from this subnet (AUTH_TRUSTED_PROXIES),
+# and is reached over it by the alias `auth-edge`, so the address it sees is always an edge address.
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.0.0/24}
 
 x-timescale-wait: &timescale-ready
   timescale:
@@ -68,7 +77,7 @@ services:
       MARKETDATA_TICKS_CONNECTION: Host=timescale;Port=5432;Database=ticks;Username=marketdata_reader;Password=${MARKETDATA_READER_PASSWORD:?set MARKETDATA_READER_PASSWORD in compose/.env}
       VALKEY_ADDR: valkey:6379
     ports:
-      - "${MARKET_DATA_API_PORT:-8080}:8080"
+      - "127.0.0.1:${MARKET_DATA_API_PORT:-8080}:8080"
     depends_on:
       market-data-api-migrate:
         condition: service_completed_successfully
@@ -104,8 +113,72 @@ services:
     restart: unless-stopped
     environment:
       MARKET_DATA_API_UPSTREAM: http://market-data-api:8080
+      AUTH_API_UPSTREAM: http://auth-edge:8080
+    networks:
+      - default
+      - edge
     ports:
-      - "${DASHBOARD_PORT:-8088}:8080"
+      - "127.0.0.1:${DASHBOARD_PORT:-8088}:8080"
     depends_on:
+      market-data-api:
+        condition: service_healthy
+
+  auth-migrate:
+    build:
+      context: ../../identity-edge/auth
+    image: pp/auth:dev
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      AUTH_DB_CONNECTION: Host=pg-auth;Port=5432;Database=${AUTH_DB_NAME:-auth};Username=${AUTH_DB_USER:-auth};Password=${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in compose/.env}
+      # the first admin (E1.1): created only while no admin exists; `make -C deploy app-secrets` (run by up-app) fills these in compose/.env
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      pg-auth:
+        condition: service_healthy
+
+  auth:
+    image: pp/auth:dev
+    restart: unless-stopped
+    environment:
+      AUTH_DB_CONNECTION: Host=pg-auth;Port=5432;Database=${AUTH_DB_NAME:-auth};Username=${AUTH_DB_USER:-auth};Password=${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in compose/.env}
+      AUTH_JWT_PRIVATE_KEY_PEM: ${AUTH_JWT_PRIVATE_KEY_PEM:-}
+      AUTH_REDIS_ADDR: valkey:6379
+      # only the edge network (the gateway and the dashboard's nginx) may say who the client is
+      AUTH_TRUSTED_PROXIES: ${EDGE_SUBNET:-172.30.0.0/24}
+    # no `ports`: the gateway and the dashboard reach auth over the edge network
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - auth-edge
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ../../identity-edge/gateway
+    image: pp/gateway:dev
+    restart: unless-stopped
+    environment:
+      ReverseProxy__Clusters__auth__Destinations__d1__Address: http://auth-edge:8080
+      ReverseProxy__Clusters__market-data__Destinations__d1__Address: http://market-data-api:8080
+      # the ledger does not exist yet (Layer 3): its routes answer 502 and /health says `down`
+      ReverseProxy__Clusters__ledger__Destinations__d1__Address: http://ledger:8080
+      ReverseProxy__Clusters__ingestion__Destinations__d1__Address: http://ingestion:8081
+      Auth__JwksUrl: http://auth-edge:8080/.well-known/jwks.json
+      Cors__DashboardOrigin: http://localhost:${DASHBOARD_PORT:-8088}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8089}:8080"
+    networks:
+      default: {}
+      edge: {}
+    depends_on:
+      auth:
+        condition: service_healthy
       market-data-api:
         condition: service_healthy
