@@ -29,7 +29,7 @@ These apply after you have merged the auth branches. Until then they are on stac
 An agent adds a line when a WP Result says "not verified" about something a person can see or click, with the exact steps. Tick a line (`[x]`) when you have done it, and delete it when it is no longer true. Open questions that need a decision are in [open-questions.md](open-questions.md).
 
 ## Added 2026-11-23 (gateway, ticket and login screens)
-- **Real browser, once auth, the gateway and the dashboard run together** (a compose WP is needed first): register, sign in, reload the page (you should stay signed in), wait 15 minutes (the session should renew without asking), open a second tab (both should stay signed in), sign out in one tab (the other should end up on the login page at its next call).
+- **Real browser, with `make -C deploy up-app` running** (auth and the gateway are in the stack since E0.19; the dashboard still talks to auth directly, which is fine for this check): register, sign in, reload the page (you should stay signed in), wait 15 minutes (the session should renew without asking), open a second tab (both should stay signed in), sign out in one tab (the other should end up on the login page at its next call).
 - **Cookie on plain http:** check that the `pp_refresh` cookie (Secure, HttpOnly, SameSite=Strict, Path=/api/auth) is accepted on `http://localhost` and sent only to `/api/auth/*`.
 - **CORS:** with the dashboard on its own origin, check in the browser's network tab that the preflight to the gateway succeeds and that another origin is blocked.
 - **Key rotation:** start auth with a new `AUTH_JWT_PRIVATE_KEY_PEM` and the old public key in `AUTH_JWT_PREVIOUS_PUBLIC_KEY_PEM`; the gateway should accept both old and new tokens without a restart.
