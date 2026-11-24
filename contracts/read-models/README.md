@@ -16,6 +16,8 @@ Each symbol is a Redis hash at `price:latest:<SYMBOL>`:
 Tick-writer updates a hash only when its `(tsUs, seq)` tuple is newer than the stored
 tuple.
 
+Other Valkey keys that two services share (the stream ticket) are in [../redis/README.md](../redis/README.md).
+
 ## Bar views
 
 The `ticks` database exposes `bars_1m`, `bars_5m`, and `bars_1d`. Each view has:

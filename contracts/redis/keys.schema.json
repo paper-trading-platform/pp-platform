@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pp-trade.local/contracts/redis/keys.schema.json",
+  "title": "Valkey keys shared between services",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "keyPattern",
+          "valueDescription",
+          "valuePattern",
+          "ttlSeconds",
+          "writer",
+          "reader",
+          "readerCommand",
+          "writerNote"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "keyPattern": {
+            "type": "string",
+            "pattern": "^\\^.*\\$$"
+          },
+          "valueDescription": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valuePattern": {
+            "type": "string",
+            "pattern": "^\\^.*\\$$"
+          },
+          "ttlSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "writer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reader": {
+            "type": "string",
+            "minLength": 1
+          },
+          "readerCommand": {
+            "enum": [
+              "GETDEL"
+            ]
+          },
+          "writerNote": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

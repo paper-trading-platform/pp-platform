@@ -49,6 +49,7 @@ test:
 	@$(MAKE) --no-print-directory instruments
 	@node --test release/*.test.mjs
 	@$(MAKE) --no-print-directory openapi
+	@node redis/validate.mjs
 
 # Instrument seed file (E0.14): the valid sample passes (and covers every tick sample symbol), each invalid one fails with its reason.
 instruments:
@@ -83,6 +84,7 @@ openapi:
 	@node openapi/check.mjs
 
 lint:
+	@node --check redis/validate.mjs
 	@node --check ticks/validate.mjs
 	@node --check events/validate.mjs
 	@node --check instruments/validate.mjs

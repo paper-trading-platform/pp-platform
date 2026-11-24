@@ -1,0 +1,17 @@
+{
+  "$schema": "./keys.schema.json",
+  "keys": [
+    {
+      "name": "stream-ticket",
+      "description": "A one-time stream ticket: written by auth when a signed-in user asks for one, taken once by the stream gateway.",
+      "keyPattern": "^stream-ticket:tk_[A-Za-z0-9]{32}$",
+      "valueDescription": "The user id (the `sub` of the verified access token) as a lowercase hyphenated GUID.",
+      "valuePattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "ttlSeconds": 30,
+      "writer": "identity-edge/auth",
+      "reader": "identity-edge/stream-gateway",
+      "readerCommand": "GETDEL",
+      "writerNote": "one command that stores the value and its expiry together (SET with EX 30 or the equivalent PX 30000, and NX)"
+    }
+  ]
+}
