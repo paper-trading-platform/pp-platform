@@ -259,3 +259,11 @@ Format:
 - Proposed fix: none new; edit files with the editor tool and never put escape sequences in a shell-fed script. Same family as the 2026-11-13 heredoc entry.
 - Scope: this project
 - Status: open (low)
+
+### 2026-11-29 The compose stack does not start on a Linux machine with SELinux enforcing (E0.21)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: the first `make -C deploy up-app` on the Fedora machine stopped with `ls: /docker-entrypoint-initdb.d/10-ledger.sh: Permission denied` (Postgres, TimescaleDB and SeaweedFS exited), and the half-made volumes would have skipped the init scripts on the next start. The compose files were only ever run on Windows, so bind mounts have no SELinux label. Also, `uv` was missing for `make demo-data`, and the check for "the ledger answers 502" failed on every other run here because the missing `ledger` host sometimes times out (504).
+- Proposed fix: a "Linux with SELinux" note in `deploy/compose/README.md` (done in E0.21: `chcon` of the init scripts, `topics.yaml` and `data`); `make check-tools` could warn when SELinux is enforcing and `uv` is missing. `:z` on the mounts was not used because it relabels the whole dataset folder.
+- Scope: this project
+- Status: open (low)
+
