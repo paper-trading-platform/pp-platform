@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file compose/.env -f compose/docker-compose.yml -f compose/docker-compose.local.yml
 # The application profile (E0.15) is a third file on top of the two above.
 COMPOSE_APP := $(COMPOSE) -f compose/docker-compose.app.yml
-APP_SERVICES := tick-writer market-data-api ingestion auth gateway dashboard
+APP_SERVICES := tick-writer market-data-api ingestion auth gateway stream-gateway dashboard
 HEALTHY_SERVICES := kafka pg-auth pg-ledger timescale valkey seaweedfs
 INIT_SERVICES := kafka-init seaweedfs-init
 

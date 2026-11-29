@@ -1,5 +1,5 @@
 #!/bin/sh
-# Acceptance check for the application profile (E0.15, E0.19), run by `make -C deploy test-app` after `make -C deploy up-app`.
+# Acceptance check for the application profile (E0.15, E0.19, E0.21), run by `make -C deploy test-app` after `make -C deploy up-app`.
 # It reads real data, not only health: ticks in the table, bars in the view, a price in Valkey, and the API and the dashboard
 # answering with it. Each wait polls with a deadline (the replay has to have produced something); nothing sleeps for ordering.
 set -eu
@@ -13,10 +13,13 @@ API_PORT=$(get MARKET_DATA_API_PORT); API_PORT=${API_PORT:-8080}
 DASH_PORT=$(get DASHBOARD_PORT); DASH_PORT=${DASH_PORT:-8088}
 DATASET=$(get REPLAY_DATASET); DATASET=${DATASET:-demo-synth}
 GW_PORT=$(get GATEWAY_PORT); GW_PORT=${GW_PORT:-8089}
+STREAM_PORT=$(get STREAM_PORT); STREAM_PORT=${STREAM_PORT:-8090}
 ADMIN_EMAIL=$(get ADMIN_EMAIL)
 ADMIN_PASSWORD=$(get ADMIN_PASSWORD)
 DEADLINE=${APP_CHECK_DEADLINE:-60}
 GW="http://localhost:$GW_PORT"
+STREAM="http://localhost:$STREAM_PORT"
+DASH_ORIGIN="http://localhost:$DASH_PORT"
 
 compose() {
   docker compose --env-file "$env_file" -f "$here/docker-compose.yml" -f "$here/docker-compose.local.yml" -f "$here/docker-compose.app.yml" "$@"
@@ -47,7 +50,7 @@ for svc in tick-writer-migrate market-data-api-migrate auth-migrate; do
   printf '%s\n' "$states" | grep -qx "$svc|exited||0" || fail "$svc did not complete (found: $(printf '%s\n' "$states" | grep "^$svc|" || echo none))"
   ok "$svc completed"
 done
-for svc in tick-writer market-data-api ingestion auth gateway dashboard; do
+for svc in tick-writer market-data-api ingestion auth gateway stream-gateway dashboard; do
   printf '%s\n' "$states" | grep -qx "$svc|running|healthy|0" || fail "$svc is not running and healthy (found: $(printf '%s\n' "$states" | grep "^$svc|" || echo none))"
   ok "$svc is healthy"
 done
@@ -151,9 +154,11 @@ admin_token=$(json_field accessToken < "$body")
 status_body=$(curl -s -H "Authorization: Bearer $admin_token" "$GW/api/admin/replay/status")
 printf '%s' "$status_body" | grep -q '"state"' || fail "the admin's replay status is not the ingestion service's: $status_body"
 ok "replay control: trader 403, no token 401, seeded admin 200 with the real replay status"
-[ "$(code GET "$GW/api/ledger/account" -H "Authorization: Bearer $token")" = 502 ] || fail "/api/ledger/account with a token should be 502 (no ledger yet)"
+ledger_code=$(code GET "$GW/api/ledger/account" -H "Authorization: Bearer $token")
+# 502 (the name does not resolve at once) or 504 (the resolver on some hosts answers a missing name slowly): the gateway let the token through and the upstream failed
+case "$ledger_code" in 502|504) ;; *) fail "/api/ledger/account with a token should be 502 or 504 (no ledger yet), got $ledger_code";; esac
 [ "$(code GET "$GW/api/ledger/account")" = 401 ] || fail "/api/ledger/account without a token is not 401"
-ok "the ledger routes are checked first (401) and only then fail as 502, since the ledger is not built"
+ok "the ledger routes are checked first (401) and only then fail as $ledger_code, since the ledger is not built"
 
 # 9. the stream ticket: stored in Valkey for the user, 30 seconds at most, and taken once
 ticket_body=$(curl -s -X POST -H "Authorization: Bearer $token" "$GW/api/auth/stream-ticket")
@@ -211,3 +216,106 @@ case "$gw_codes" in *429*) ok "through the gateway a spoofed X-Forwarded-For doe
 published=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$auth_container" | grep -c '"HostPort"' || true)
 [ "$published" = 0 ] || fail "auth publishes a host port"
 ok "auth publishes no host port"
+
+# ---- the stream gateway (E0.21): real streams with real tickets; the script prints outcomes, never a ticket or a token ----
+sgw_user="stream-$(date +%s)@example.test"   # a user of its own: the ticket limit is per user (10 a minute)
+[ "$(code POST "$GW/api/auth/register" -H "$json" -d "{\"email\":\"$sgw_user\",\"password\":\"$password\"}")" = 201 ] || fail "register of the stream check user did not give 201"
+login "$sgw_user" "$password"
+[ "$(status_of "$hdr")" = 200 ] || fail "the stream check user cannot sign in"
+stoken=$(json_field accessToken < "$body")
+[ -n "$stoken" ] || fail "the stream check user got no access token"
+new_ticket() { # prints a fresh ticket of the user
+  t=$(curl -s -X POST -H "Authorization: Bearer $stoken" "$GW/api/auth/stream-ticket" | json_field ticket)
+  printf '%s' "$t" | grep -Eq '^tk_[A-Za-z0-9]{32}$' || fail "no stream ticket for the stream check user"
+  printf '%s' "$t"
+}
+# stream_code TICKET QUERY_EXTRA ORIGIN -> the HTTP status of GET /stream (an open stream is cut after 3 s, which curl reports as the status it already got)
+stream_code() {
+  if [ -n "${3-}" ]; then
+    curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Origin: $3" "$STREAM/stream?ticket=$1$2" || true
+  else
+    curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$STREAM/stream?ticket=$1$2" || true
+  fi
+}
+three="BTCUSDT,ETHUSDT,SOLUSDT"
+[ "$(code GET "$STREAM/healthz")" = 200 ] || fail "the stream gateway's /healthz is not 200"
+# the price feed starts at the end of the topic and needs live ticks: make sure the replay is running (start is allowed from idle and stopped)
+replay_state() { curl -s -H "Authorization: Bearer $admin_token" "$GW/api/admin/replay/status" | json_field state; }
+case "$(replay_state)" in
+  idle|stopped)
+    [ "$(code POST "$GW/api/admin/replay/start" -H "Authorization: Bearer $admin_token" -H "$json" -d "{\"datasetId\":\"$DATASET\",\"speed\":100}")" = 200 ] || fail "could not start the replay again (it had finished)"
+    ok "the replay had finished: started it again, as the admin, so prices flow" ;;
+  paused)
+    [ "$(code POST "$GW/api/admin/replay/resume" -H "Authorization: Bearer $admin_token")" = 200 ] || fail "could not resume the paused replay"
+    ok "the replay was paused: resumed it" ;;
+esac
+wait_for "the stream gateway's /readyz is not 200 (no prices from Kafka)" sh -c "[ \"\$(curl -s -o /dev/null -w '%{http_code}' '$STREAM/readyz')\" = 200 ]"
+ok "the stream gateway is healthy and its /readyz is 200 (the feed has seen no outage; the price event below proves ticks arrive)"
+
+# the origin is checked before the ticket is touched: a wrong or missing Origin is a 403 and the same ticket still works
+t1=$(new_ticket)
+[ "$(stream_code "$t1" "&symbols=$three" "http://evil.example")" = 403 ] || fail "a wrong Origin on /stream is not 403"
+[ "$(stream_code "$t1" "&symbols=$three" "")" = 403 ] || fail "no Origin on /stream is not 403"
+[ "$(stream_code "$t1" "&symbols=$three" "$DASH_ORIGIN/")" = 403 ] || fail "an Origin with a trailing slash is not 403"
+ok "a wrong, a missing and a look-alike Origin are 403 on /stream"
+
+# a real stream with that same ticket: 200 text/event-stream, ': connected', then real price events
+raw="$tmp/stream"
+curl -sN -D "$tmp/sh" --max-time "$DEADLINE" -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$t1&symbols=$three" -o "$raw" 2>/dev/null &
+first_curl=$!
+holders="$first_curl"
+trap 'kill $holders 2>/dev/null || true; rm -rf "$tmp"' EXIT
+wait_for "no price event on the first stream" grep -q '^event: price' "$raw"
+kill "$first_curl" 2>/dev/null || true; wait "$first_curl" 2>/dev/null || true; holders=""   # closed now: it must not hold one of the user's 3 slots
+[ "$(status_of "$tmp/sh")" = 200 ] || fail "/stream with a good ticket and the right Origin is not 200 (the ticket should have survived the 403s)"
+grep -qi '^content-type: text/event-stream' "$tmp/sh" || fail "/stream does not answer text/event-stream"
+tr -d '\r' < "$tmp/sh" | grep -qixF "access-control-allow-origin: $DASH_ORIGIN" || fail "the allowed origin is not echoed in Access-Control-Allow-Origin"
+[ "$(head -n 1 "$raw" | tr -d '\r')" = ': connected' ] || fail "the stream does not start with ': connected' (got: $(head -n 1 "$raw" | cut -c1-60))"
+data=$(grep -m1 -A1 '^event: price' "$raw" | sed -n 's/^data: //p' | tr -d '\r' | head -n 1)
+printf '%s' "$data" | grep -Eq '^\{"symbol":"(BTCUSDT|ETHUSDT|SOLUSDT)","price":"[0-9]+\.[0-9]{8}","tsUs":[0-9]+,"seq":[0-9]+\}$' || fail "no real price event within ${DEADLINE}s (got: $data)"
+ok "the 403s did not use the ticket; /stream gives 200 text/event-stream, starts with ': connected' and sends a real price event: $data"
+
+# the ticket works once
+[ "$(stream_code "$t1" "&symbols=$three" "$DASH_ORIGIN")" = 401 ] || fail "the same ticket a second time is not 401"
+curl -s --max-time 3 -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$t1&symbols=$three" | grep -q 'ticket-invalid' || fail "the second use of a ticket is not the problem type ticket-invalid"
+ok "the same ticket the second time is 401 ticket-invalid"
+
+# limits: 21 symbols is a 400 before the ticket is taken (the ticket survives); no ticket and a token in the URL is a 401
+t2=$(new_ticket)
+syms21=$(i=1; while [ $i -le 21 ]; do printf 'SYM%02d,' $i; i=$((i + 1)); done); syms21=${syms21%,}
+[ "$(stream_code "$t2" "&symbols=$syms21" "$DASH_ORIGIN")" = 400 ] || fail "21 symbols is not 400"
+curl -s --max-time 3 -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$t2&symbols=$syms21" | grep -q 'too-many-symbols' || fail "21 symbols is not the problem type too-many-symbols"
+[ "$(stream_code "$t2" "&symbols=$three" "$DASH_ORIGIN")" = 200 ] || fail "the ticket was used up by the refused 21-symbol request"
+[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Origin: $DASH_ORIGIN" "$STREAM/stream?access_token=$stoken&symbols=$three")" = 401 ] || fail "an access token in the URL is not refused with 401"
+ok "21 symbols is 400 and keeps the ticket; an access token in the URL does not authenticate (401)"
+
+# at most 3 open connections per user: hold three open, the 4th is 429 with Retry-After, and a freed slot works again
+for n in 1 2 3; do
+  tn=$(new_ticket)
+  curl -sN --max-time 120 -D "$tmp/hold$n" -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$tn&symbols=$three" -o /dev/null 2>/dev/null &
+  holders="$holders $!"
+done
+wait_for "three streams are not open" sh -c "for n in 1 2 3; do grep -q '^HTTP/[0-9.]* 200' '$tmp/hold'\$n || exit 1; done"
+t4=$(new_ticket)
+curl -s -D "$tmp/h4" -o "$tmp/b4" --max-time 3 -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$t4&symbols=$three" || true
+[ "$(status_of "$tmp/h4")" = 429 ] || fail "the 4th open connection of a user is not 429 (got $(status_of "$tmp/h4"))"
+grep -qi '^retry-after: ' "$tmp/h4" || fail "the 429 has no Retry-After header"
+grep -q 'too-many-connections' "$tmp/b4" || fail "the 4th connection is not the problem type too-many-connections"
+set -- $holders; kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true
+# the server frees the slot when it sees the closed connection (at once in practice); at most 3 tries keep the tickets under 10 a minute (7 used so far)
+tries=0; slot=""
+while [ "$tries" -lt 3 ]; do
+  tries=$((tries + 1))
+  t5=$(new_ticket)
+  [ "$(stream_code "$t5" "&symbols=$three" "$DASH_ORIGIN")" = 200 ] && { slot=yes; break; }
+  sleep 2
+done
+[ -n "$slot" ] || fail "a slot did not come back after a connection was closed (3 tries)"
+kill $holders 2>/dev/null || true
+ok "3 open connections are allowed, the 4th is 429 with Retry-After, and a closed one frees a slot"
+
+# the stream gateway publishes only 127.0.0.1
+sg=$(compose ps -q stream-gateway)
+bound=$(docker inspect --format '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}} {{end}}{{end}}' "$sg" | tr -s ' ')
+[ "$bound" = "127.0.0.1 " ] || fail "the stream gateway publishes on: '$bound' (only 127.0.0.1 is allowed)"
+ok "the stream gateway publishes only 127.0.0.1"

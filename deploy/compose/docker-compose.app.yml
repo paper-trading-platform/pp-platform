@@ -6,6 +6,7 @@
 #   timescale ─ market-data-api-migrate ─ market-data-api ─┼─ ingestion (autostarts the replay)
 #                                         dashboard ───────┘ (proxies /api/market-data/ to market-data-api)
 #   pg-auth ─ auth-migrate ─ auth (+ valkey) ─ gateway   (E0.19; auth, gateway and dashboard share the `edge` network)
+#   kafka + kafka-init + valkey ─ stream-gateway          (E0.21; the browser connects to it directly on STREAM_PORT, outside the gateway)
 #
 # Start order is by health and completion, never by sleeping. Build contexts are the domain repos cloned inside this folder's
 # parent (`make clone` in the umbrella first). Secrets come from compose/.env only; this file has names, never values.
@@ -181,4 +182,27 @@ services:
       auth:
         condition: service_healthy
       market-data-api:
+        condition: service_healthy
+
+  # The SSE gateway (E5.1 to E5.3, E0.21). The browser opens /stream on this port directly (the contract keeps it outside /api and the
+  # gateway), cross-origin from the dashboard, so STREAM_ALLOWED_ORIGIN is the dashboard's origin exactly: open the dashboard as
+  # http://localhost:<DASHBOARD_PORT>, not as 127.0.0.1. It reads tickets from Valkey and prices from the `ticks` topic (no consumer group,
+  # from the end of the topic). It trusts no forwarded address, so it stays on the default network (not on `edge`).
+  stream-gateway:
+    build:
+      context: ../../identity-edge/stream-gateway
+    image: pp/stream-gateway:dev
+    restart: unless-stopped
+    environment:
+      STREAM_ALLOWED_ORIGIN: http://localhost:${DASHBOARD_PORT:-8088}
+      VALKEY_ADDR: valkey:6379
+      KAFKA_BROKERS: kafka:9092
+    ports:
+      - "127.0.0.1:${STREAM_PORT:-8090}:8090"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      valkey:
         condition: service_healthy

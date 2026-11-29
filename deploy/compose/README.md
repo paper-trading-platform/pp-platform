@@ -73,3 +73,26 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 - **Local development only:** the secrets are in the environment of the containers, so `docker inspect` and `docker compose config` show them (do not paste their output anywhere); Kubernetes will use secrets or a file mount. Every published port is bound to `127.0.0.1`, so nothing here is reachable from other machines (Valkey and the databases have no password beyond the ones in `.env`).
 - If you clear `ADMIN_PASSWORD` in `.env` while the auth database volume survives, `app-secrets` makes a new password but the old admin stays in the database: run `make -C deploy nuke`, or reset that admin's password.
 - The edge subnet also contains the network's gateway address (`.1`); on Linux a process on the host can reach the containers from it. For a local stack that is fine; a stricter setup gives the three services fixed addresses and trusts only those.
+
+## The stream gateway (E0.21)
+
+`make -C deploy up-app` also starts `stream-gateway`, the SSE service that sends live prices to the browser:
+
+| Service | Address | Notes |
+|---|---|---|
+| stream-gateway | `http://localhost:8090` (`STREAM_PORT`), bound to `127.0.0.1` | `GET /stream?ticket=...&symbols=...`; `/healthz` (the process) and `/readyz` (503 once Kafka has been silent for two minutes) |
+
+- **Why a port of its own:** the contract ([stream.yaml](../../contracts/openapi/stream.yaml)) keeps `/stream` outside `/api` and outside the gateway. The browser gets a one-time ticket from `POST /api/auth/stream-ticket` (through the gateway at `http://localhost:8089`) and opens the stream here, cross-origin from the dashboard.
+- **`STREAM_ALLOWED_ORIGIN`** is set to `http://localhost:${DASHBOARD_PORT:-8088}`, the dashboard's origin, and must match the browser's `Origin` exactly. **Open the dashboard as `http://localhost:8088`, not `http://127.0.0.1:8088`**: the stream refuses the second (403 `forbidden-origin`). A same-origin proxy would send no `Origin` at all and be refused too.
+- It reads prices from the `ticks` topic from the end (no history), so a stream shows a price only once the replay emits one; if the replay has finished, start it again through the admin route (`POST /api/admin/replay/start`).
+- Limits (per process): 20 symbols a connection, 3 open connections a user.
+- `make -C deploy test-app` opens real streams: a wrong `Origin` is a 403 that does not use up the ticket, a good ticket gives `: connected` and real `price` events (checked with the error types `ticket-invalid`, `too-many-symbols` and `too-many-connections`), the same ticket the second time is a 401, 21 symbols is a 400 that keeps the ticket, the 4th connection is a 429 and a freed slot works again, a token in the URL does not authenticate, and only `127.0.0.1` is published.
+
+## Linux with SELinux (Fedora and similar)
+With SELinux enforcing, a container cannot read the files that compose bind-mounts (the init scripts, `contracts/events/topics.yaml`, `data/datasets`), and Postgres stops at `ls: /docker-entrypoint-initdb.d/...: Permission denied`. Label them once, from the umbrella root, before the first `up-app` (found on a Fedora machine during E0.21; the compose files are unchanged because `:z` would relabel a large dataset folder recursively):
+
+```bash
+chcon -R -t container_file_t deploy/compose/init contracts/events/topics.yaml data
+```
+
+Run it again after `make -C deploy demo-data` creates a new dataset folder, and delete the volumes of a failed first start (`make -C deploy nuke`), since Postgres does not re-run its init scripts on a half-made data directory.
