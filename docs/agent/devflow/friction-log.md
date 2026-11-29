@@ -267,3 +267,10 @@ Format:
 - Scope: this project
 - Status: open (low)
 
+
+### 2026-11-29 The Go version of the module is newer than the Linux machine's, and a test counted goroutines with a call that over-counts (E5.4)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: `go test` refused (`go.mod requires go >= 1.27.3`, local 1.24.12). `GOSUMDB=off` in this environment also blocked the automatic toolchain download until it was set to the public checksum database for one command. `TestPublishStartsNoGoroutines` (E5.3) failed about one run in five under `-count=20`: `runtime.NumGoroutine` over-counts for a moment after earlier tests ended hundreds of goroutines (the dump at the peak showed none).
+- Proposed fix: say in `docs/agent/context.md` how to use the module's toolchain on an older machine (`GOTOOLCHAIN=go1.27.3 GOSUMDB=sum.golang.org`); fixed the test (it now counts from a stack dump). Repeat concurrency tests with `-count=20` several times before trusting them.
+- Scope: this project
+- Status: open (low)
