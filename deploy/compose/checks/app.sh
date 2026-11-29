@@ -1,5 +1,5 @@
 #!/bin/sh
-# Acceptance check for the application profile (E0.15, E0.19, E0.21, E0.22), run by `make -C deploy test-app` after `make -C deploy up-app`.
+# Acceptance check for the application profile (E0.15, E0.19, E0.21, E0.22, E0.23), run by `make -C deploy test-app` after `make -C deploy up-app`.
 # It reads real data, not only health: ticks in the table, bars in the view, a price in Valkey, and the API and the dashboard
 # answering with it. Each wait polls with a deadline (the replay has to have produced something); nothing sleeps for ordering.
 set -eu
@@ -352,3 +352,33 @@ curl -s -H "Authorization: Bearer $tok_b" "$GW/api/market/watchlists" | grep -q 
 [ "$(code DELETE "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer $tok_a")" = 204 ] || fail "the owner cannot delete the watchlist"
 [ "$(code GET "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer ${tok_a}x")" = 401 ] || fail "a damaged token is not 401"
 ok "watchlists: create (201, Location), the owner reads and deletes, another user gets 404 on read and delete and sees none, a damaged token is 401"
+
+# ---- who the gateway believes about the client (E0.23; E12.5) ----
+gw_container=$(compose ps -q gateway)
+gw_nets=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$gw_container")
+gw_edge=$(printf '%s\n' $gw_nets | grep 'edge$' | head -n 1); gw_default=$(printf '%s\n' $gw_nets | grep 'default$' | head -n 1)
+[ -n "$gw_edge" ] && [ -n "$gw_default" ] || fail "the gateway is not on both the edge and the default network ($gw_nets)"
+gw_probe() { # NETWORK HOST FIRST_OCTETS: twelve sign-ins through the gateway with twelve different X-Forwarded-For addresses
+  docker run --rm --network "$1" postgres:17.2-alpine sh -c '
+    i=1; while [ $i -le 12 ]; do
+      wget -S -O /dev/null --header "Content-Type: application/json" --header "X-Forwarded-For: '"$3"'.$i" \
+        --post-data "{\"email\":\"gwclient$i@example.test\",\"password\":\"not-a-password-$i\"}" "http://'"$2"':8080/api/auth/login" 2>&1 | sed -n "s/.*HTTP\/1.1 \([0-9]*\).*/\1/p" | head -n 1
+      i=$((i + 1))
+    done' | tr '\n' ' '
+}
+sleep 61 # a fresh minute for the per-address windows
+edge_gw=$(gw_probe "$gw_edge" gateway-edge 192.0.2)
+[ "$edge_gw" = "$twelve_401" ] || fail "from the edge network twelve different client addresses should be twelve clients (twelve 401): $edge_gw"
+default_gw=$(gw_probe "$gw_default" gateway 198.18.0)
+[ "$default_gw" = "401 401 401 401 401 401 401 401 401 401 429 429 " ] || fail "from the default network the gateway must not believe the header: one client, ten 401 then 429, got: $default_gw"
+ok "the gateway believes the client address from the edge network (12 clients, all 401) and not from the default network (one client, ten 401 then 429)"
+# and from the host, through the published port: the same forged header is not believed either (one client: exactly ten 401 then 429). This
+# also pins which network Docker routes the published port through: if it came in over the edge network the host would be trusted.
+host_gw=""
+i=1
+while [ $i -le 12 ]; do
+  host_gw="$host_gw$(code POST "$GW/api/auth/login" -H "$json" -H "X-Forwarded-For: 198.19.0.$i" -d "{\"email\":\"hostclient$i@example.test\",\"password\":\"not-a-password-$i\"}") "
+  i=$((i + 1))
+done
+[ "$host_gw" = "401 401 401 401 401 401 401 401 401 401 429 429 " ] || fail "from the host through the published port the forged header must not be believed (one client: ten 401 then 429), got: $host_gw"
+ok "from the host through the published port a forged X-Forwarded-For is not believed either (ten 401 then 429)"

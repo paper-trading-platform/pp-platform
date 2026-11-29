@@ -114,7 +114,7 @@ services:
     restart: unless-stopped
     environment:
       # everything under /api/ goes through the gateway (E11.10); the old /api/market-data/ path still goes straight to the API
-      GATEWAY_UPSTREAM: http://gateway:8080
+      GATEWAY_UPSTREAM: http://gateway-edge:8080 # over the edge network, whose addresses the gateway believes about the client (E0.23)
       MARKET_DATA_API_UPSTREAM: http://market-data-api:8080
       # where the browser opens the live stream (written into /config.json); it follows STREAM_PORT
       STREAM_BASE_URL: http://localhost:${STREAM_PORT:-8090}
@@ -178,11 +178,15 @@ services:
       ReverseProxy__Clusters__ingestion__Destinations__d1__Address: http://ingestion:8081
       Auth__JwksUrl: http://auth-edge:8080/.well-known/jwks.json
       Cors__DashboardOrigin: http://localhost:${DASHBOARD_PORT:-8088}
+      # only the edge network (the dashboard's nginx) may say who the client is (E12.5, E0.23); auth trusts the same network for the gateway
+      Gateway__TrustedProxies: ${EDGE_SUBNET:-172.30.0.0/24}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8089}:8080"
     networks:
       default: {}
-      edge: {}
+      edge:
+        aliases:
+          - gateway-edge
     depends_on:
       auth:
         condition: service_healthy
