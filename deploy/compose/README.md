@@ -68,7 +68,7 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 
 - **Secrets:** `make -C deploy app-secrets` (run by `up-app`) writes `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `AUTH_JWT_PRIVATE_KEY_PEM` to your `compose/.env` (gitignored) when they are missing, and never changes a value that is set. The admin sign-in is the first two. Nothing secret is printed.
 - **Trust:** auth believes `X-Forwarded-For` only from the `edge` subnet (`EDGE_SUBNET`, default `172.30.0.0/24`), which holds auth, the gateway and the dashboard. If the subnet clashes with a network of yours, change `EDGE_SUBNET` in `.env`.
-- **The dashboard** still proxies `/api/market-data` and `/api/auth` directly (to market-data-api and to auth); a later change routes it through the gateway.
+- **The dashboard** sends everything under `/api/` through the gateway (`GATEWAY_UPSTREAM`, E11.10) and learns the stream URL from `/config.json` (`STREAM_BASE_URL`, which follows `STREAM_PORT`). The old `/api/market-data/` path to the market-data API still works (deprecated).
 - `make -C deploy test-app` checks all of it against the running stack: register, sign in, `/me`, trader 403 and admin 200 on the replay control, a stream ticket in Valkey (TTL, the user's id, `GETDEL` once), refresh rotation and reuse, and that a peer outside the edge network cannot choose its own client address.
 - **Local development only:** the secrets are in the environment of the containers, so `docker inspect` and `docker compose config` show them (do not paste their output anywhere); Kubernetes will use secrets or a file mount. Every published port is bound to `127.0.0.1`, so nothing here is reachable from other machines (Valkey and the databases have no password beyond the ones in `.env`).
 - If you clear `ADMIN_PASSWORD` in `.env` while the auth database volume survives, `app-secrets` makes a new password but the old admin stays in the database: run `make -C deploy nuke`, or reset that admin's password.
@@ -96,3 +96,6 @@ chcon -R -t container_file_t deploy/compose/init contracts/events/topics.yaml da
 ```
 
 Run it again after `make -C deploy demo-data` creates a new dataset folder, and delete the volumes of a failed first start (`make -C deploy nuke`), since Postgres does not re-run its init scripts on a half-made data directory.
+
+## Dashboard and watchlist checks (E0.22)
+`make -C deploy test-app` also checks that the dashboard serves `/config.json` with the stream URL of `STREAM_PORT` (not cacheable), that `/api/` on the dashboard's own address is the gateway (market reads work, protected routes say 401), and that watchlists work through the gateway and keep two users apart (create with `Location`, owner reads and deletes, the other user gets 404 and sees none, a damaged token is 401). Market-data-api validates the token itself against auth's key set at `http://auth:8080/.well-known/jwks.json` (E4.5; no setting is needed in compose).

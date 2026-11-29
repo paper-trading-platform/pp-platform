@@ -4,7 +4,7 @@
 #   timescale ─ tick-writer-migrate ─┐
 #   kafka + kafka-init + valkey ─────┴─ tick-writer ─┐
 #   timescale ─ market-data-api-migrate ─ market-data-api ─┼─ ingestion (autostarts the replay)
-#                                         dashboard ───────┘ (proxies /api/market-data/ to market-data-api)
+#                                         dashboard ───────┘ (the app's /api/ goes to the gateway; /api/market-data/ is the deprecated direct path)
 #   pg-auth ─ auth-migrate ─ auth (+ valkey) ─ gateway   (E0.19; auth, gateway and dashboard share the `edge` network)
 #   kafka + kafka-init + valkey ─ stream-gateway          (E0.21; the browser connects to it directly on STREAM_PORT, outside the gateway)
 #
@@ -113,8 +113,11 @@ services:
     image: pp/dashboard:dev
     restart: unless-stopped
     environment:
+      # everything under /api/ goes through the gateway (E11.10); the old /api/market-data/ path still goes straight to the API
+      GATEWAY_UPSTREAM: http://gateway:8080
       MARKET_DATA_API_UPSTREAM: http://market-data-api:8080
-      AUTH_API_UPSTREAM: http://auth-edge:8080
+      # where the browser opens the live stream (written into /config.json); it follows STREAM_PORT
+      STREAM_BASE_URL: http://localhost:${STREAM_PORT:-8090}
     networks:
       - default
       - edge
@@ -122,6 +125,8 @@ services:
       - "127.0.0.1:${DASHBOARD_PORT:-8088}:8080"
     depends_on:
       market-data-api:
+        condition: service_healthy
+      gateway:
         condition: service_healthy
 
   auth-migrate:

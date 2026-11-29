@@ -1,5 +1,5 @@
 #!/bin/sh
-# Acceptance check for the application profile (E0.15, E0.19, E0.21), run by `make -C deploy test-app` after `make -C deploy up-app`.
+# Acceptance check for the application profile (E0.15, E0.19, E0.21, E0.22), run by `make -C deploy test-app` after `make -C deploy up-app`.
 # It reads real data, not only health: ticks in the table, bars in the view, a price in Valkey, and the API and the dashboard
 # answering with it. Each wait polls with a deadline (the replay has to have produced something); nothing sleeps for ordering.
 set -eu
@@ -319,3 +319,36 @@ sg=$(compose ps -q stream-gateway)
 bound=$(docker inspect --format '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}} {{end}}{{end}}' "$sg" | tr -s ' ')
 [ "$bound" = "127.0.0.1 " ] || fail "the stream gateway publishes on: '$bound' (only 127.0.0.1 is allowed)"
 ok "the stream gateway publishes only 127.0.0.1"
+
+# ---- the dashboard through the gateway, and the watchlists (E0.22; E11.10 and E4.5) ----
+DASH="http://localhost:$DASH_PORT"
+cfg=$(curl -fsS "$DASH/config.json") || fail "the dashboard does not serve /config.json"
+[ "$cfg" = "{\"streamBaseUrl\":\"http://localhost:$STREAM_PORT\"}" ] || fail "/config.json does not name the stream gateway at STREAM_PORT: $cfg"
+curl -sI "$DASH/config.json" | tr -d '\r' | grep -qi '^cache-control: no-store' || fail "/config.json is cacheable"
+ok "the dashboard serves /config.json with the stream URL of STREAM_PORT, not cacheable"
+curl -fsS "$DASH/api/market/instruments?q=$first" | grep -q "\"symbol\":\"$first\"" || fail "/api/market/instruments through the dashboard does not reach the API"
+[ "$(code GET "$DASH/api/auth/me")" = 401 ] || fail "/api/auth/me through the dashboard without a token is not 401 (the gateway's answer)"
+[ "$(code GET "$DASH/api/market/watchlists")" = 401 ] || fail "/api/market/watchlists through the dashboard without a token is not 401"
+ok "the dashboard's /api/ is the gateway: market reads work, protected routes say 401"
+
+# watchlists through the gateway: the service checks the token itself and keeps each user's lists apart
+wl_a="check-wl-a-$(date +%s)@example.test"; wl_b="check-wl-b-$(date +%s)@example.test"
+wl_user() { # EMAIL -> access token
+  [ "$(code POST "$GW/api/auth/register" -H "$json" -d "{\"email\":\"$1\",\"password\":\"$password\"}")" = 201 ] || fail "register of $1 did not give 201"
+  login "$1" "$password"
+  [ "$(status_of "$hdr")" = 200 ] || fail "sign-in of $1 did not give 200"
+  json_field accessToken < "$body"
+}
+tok_a=$(wl_user "$wl_a"); tok_b=$(wl_user "$wl_b")
+[ -n "$tok_a" ] && [ -n "$tok_b" ] || fail "no tokens for the watchlist users"
+created=$(curl -s -i -X POST -H "$json" -H "Authorization: Bearer $tok_a" -d "{\"name\":\"Check\",\"symbols\":[\"$first\"]}" "$GW/api/market/watchlists")
+printf '%s' "$created" | head -n 1 | grep -q ' 201' || fail "creating a watchlist did not give 201: $(printf '%s' "$created" | head -n 1)"
+wl_id=$(printf '%s' "$created" | tr -d '\r' | sed -n 's/.*"id":"\([^"]*\)".*/\1/p' | head -n 1)
+printf '%s' "$created" | tr -d '\r' | grep -qi "^location: /api/market/watchlists/$wl_id\$" || fail "the Location header of the new watchlist is wrong"
+[ "$(code GET "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer $tok_a")" = 200 ] || fail "the owner cannot read the watchlist"
+[ "$(code GET "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer $tok_b")" = 404 ] || fail "another user can see the watchlist (not 404)"
+[ "$(code DELETE "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer $tok_b")" = 404 ] || fail "another user can delete the watchlist (not 404)"
+curl -s -H "Authorization: Bearer $tok_b" "$GW/api/market/watchlists" | grep -q '"items":\[\]' || fail "the other user's list of watchlists is not empty"
+[ "$(code DELETE "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer $tok_a")" = 204 ] || fail "the owner cannot delete the watchlist"
+[ "$(code GET "$GW/api/market/watchlists/$wl_id" -H "Authorization: Bearer ${tok_a}x")" = 401 ] || fail "a damaged token is not 401"
+ok "watchlists: create (201, Location), the owner reads and deletes, another user gets 404 on read and delete and sees none, a damaged token is 401"
