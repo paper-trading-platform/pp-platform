@@ -274,3 +274,10 @@ Format:
 - Proposed fix: say in `docs/agent/context.md` how to use the module's toolchain on an older machine (`GOTOOLCHAIN=go1.27.3 GOSUMDB=sum.golang.org`); fixed the test (it now counts from a stack dump). Repeat concurrency tests with `-count=20` several times before trusting them.
 - Scope: this project
 - Status: open (low)
+
+### 2026-11-24 Long shell commands with heredocs failed to parse, and a chained docs script half-applied (E5.1 to E5.3)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: several long `python - <<EOF` blocks in one Bash call were refused as "unexpected EOF" (nothing ran), a command with `make docs | tail` after a failed `&&` chain still committed and pushed (the pipe hides the exit code), and a Results script that failed on its third file left two Results written and the state docs unedited, so a second pass was needed. A break-it edit to an untracked file could not be undone with `git checkout`.
+- Proposed fix: write scripts with the editor tool into the scratchpad and run them; make each docs edit its own idempotent step; check `make docs` with its own exit code before committing; copy a file before a break-it edit.
+- Scope: this project (the wp skill)
+- Status: open
