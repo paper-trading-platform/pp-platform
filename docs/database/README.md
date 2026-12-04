@@ -36,7 +36,7 @@ The empty database and its login are created by the dev stack (`deploy/compose/i
 |---|---|---|
 | `accounts` | cash of one user | `id` = user id, `cash_micro`, `reserved_micro`, `version`; CHECKs: cash and reservation never negative, reservation never above cash |
 | `orders` | market and limit orders | `side`, `type`, `status` (`open`, `filled`, `cancelled`, `rejected`), `quantity`, `limit_price`, `reserved_micro` |
-| `fills` | execution of an order | `order_id` **unique** (one fill per order), price, quantity, `notional_micro` |
+| `fills` | execution of an order | `order_id` **unique** (one fill per order), price, quantity, `notional_micro`, `slippage_bps` (0 to 9999; the slippage this fill was priced with, E6.5) |
 | `ledger_entries` | append-only money movements | `kind` (`initial_deposit`, `buy_fill`, `sell_fill`), signed `amount_micro`, optional `order_id` and `fill_id` |
 | `positions` | shares held | PK (`account_id`, `symbol`), `quantity`, `committed_quantity` (promised to open sells), `cost_basis_micro`, `realized_pnl_micro` |
 | `outbox` | events waiting for Kafka | `id` (identity = publish order), `topic`, `key`, `payload` (jsonb), `published_at` |

@@ -281,3 +281,10 @@ Format:
 - Proposed fix: write scripts with the editor tool into the scratchpad and run them; make each docs edit its own idempotent step; check `make docs` with its own exit code before committing; copy a file before a break-it edit.
 - Scope: this project (the wp skill)
 - Status: open
+
+## 2026-12-04, E6.5 (Claude Code, Sonnet 5.5)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: the spec said the account row is locked with `FOR UPDATE` and the account is created inside the gate transaction; both were wrong for the real schema (the idempotency key row has a foreign key to `accounts`, whose `KEY SHARE` lock deadlocks with `FOR UPDATE` under parallel orders, and the key row cannot precede the account). Found only by the 30-parallel test.
+- Proposed fix: for specs on the money path, name the lock mode and the order of inserts against foreign keys, and run a parallel test early (before the happy-path polish).
+- Scope: this project (spec template, money-path WPs)
+- Status: open
