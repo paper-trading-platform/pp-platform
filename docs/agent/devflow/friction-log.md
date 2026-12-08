@@ -288,3 +288,10 @@ Format:
 - Proposed fix: for specs on the money path, name the lock mode and the order of inserts against foreign keys, and run a parallel test early (before the happy-path polish).
 - Scope: this project (spec template, money-path WPs)
 - Status: open
+
+## 2026-12-04, E6.6 (Claude Code, Sonnet 5.5)
+- Tool: Claude Code, Sonnet 5.5
+- Symptom: the fresh-context review found one high (a producer build or flush failure could stop the whole ledger host) and several medium gaps the 12 acceptance checks did not cover (lag line silent while failing, pooled guard connection keeping the lock, lock lost mid-round). The spec listed "a Kafka outage must not take the ledger down" as a pitfall but no check exercised a failure outside a round. Also librdkafka wrote broker addresses to stderr until its log handler was taken over, found only by a log assertion.
+- Proposed fix: for a hosted background service, add an acceptance check "a failure at start-up or shutdown of the worker never stops the host", and for any native client, assert in a test that its own log output passes the no-secrets rule.
+- Scope: this project (spec template for background workers)
+- Status: open
