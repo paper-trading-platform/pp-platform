@@ -295,3 +295,16 @@ Format:
 - Proposed fix: for a hosted background service, add an acceptance check "a failure at start-up or shutdown of the worker never stops the host", and for any native client, assert in a test that its own log output passes the no-secrets rule.
 - Scope: this project (spec template for background workers)
 - Status: open
+
+## 2026-12-08, E6.7 (Claude Code, Opus 5.5)
+- Symptom:
+  - On the Fedora machine, `dnf install dotnet-sdk-10.0` gave SDK 10.0.108, but `global.json` asks for 10.0.403 or newer (`latestFeature` does not cross feature bands).
+  - The ledger's `bin/` and `obj/` were owned by root (from an earlier container build), so `make test` failed with "access denied" until the owner ran `chown`.
+  - Separately, the spec's index check ("no sort node, with and without status") was stricter than the planner. Break-it (d) passed on the first test set, because page edges fell between seconds.
+- Proposed fix:
+  - In `docs/agent/context.md`, note "install SDK 10.0.403 with dotnet-install.sh into ~/.dotnet on Linux" and "build containers must not write into the bind-mounted tree as root".
+  - Write plan checks in specs as "uses index X, no sequential scan" unless a sort is truly the problem.
+  - Every cursor-paging spec should name the test "a page edge inside a group of equal sort keys".
+- Scope: this project (context.md, spec template for paged reads)
+- Status: open
+

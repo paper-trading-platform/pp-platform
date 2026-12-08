@@ -2,14 +2,38 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-08
+Updated: 2026-12-08 (Fedora machine: E6.7 built and reviewed, waiting for the owner's OK)
 
-- Running: nothing from this project; Docker Desktop is not running (checked via `docker ps`, 2026-12-08: engine pipe not found).
-- Last verified: `make -C trading/ledger test` → 242 of 242 on the E6.6 branch after the review fixes (2026-12-04), `dotnet format` clean; then one settings case was added and only the 27 relay tests re-run (green). **Unverified on merged `main` (`fe78a3a`):** the 2026-12-08 run gave 98 passed, 145 failed because Docker was down (Testcontainers cannot start); re-run with Docker up. Older results are in each `docs/wp/<ID>.md` Result.
-- Done this session: **E6.5 (market order flow)** merged as `d617215` and **E6.6 (outbox relay)** merged as `fe78a3a` into pp-trading `main`, both with the owner's OK; umbrella docs up to `7853a48`, all pushed. Layers 0 to 2 and E6.1 to E6.6 of the money path are merged.
-- In flight: none. E6.6 Result and review findings: [docs/wp/E6.6.md](../wp/E6.6.md).
-- Half-done / uncommitted: `.claude/settings.json` in the umbrella is untracked (not created this session; owner to say whether to commit it). WP branches and local `wp/*-base` tags are kept.
-- Blocked / needs owner: the E2a.10 real run (`make first-real STEP=check`, then `STEP=instruments`, in `market-data/dataset-prep/`); hidden checks (E0.2, E0.3, E0.5, E0.8, E6.3, E6.6, E7.1); OleksiiIzv into team core; the requirements document; see also [open-questions.md](open-questions.md) and [manual-tests.md](manual-tests.md).
-- Known limits: on one machine every browser shares one auth rate-limit bucket (all clients arrive from the docker bridge address); the ledger has no image or compose service yet, so the gateway's `/health` is 503 by design.
-- Gotchas: `make status` reports "behind 0" from stale refs, so `git fetch` (or `make pull`) in a domain repo before merging; on a machine with Go 1.24 use `GOTOOLCHAIN=go1.27.3 GOSUMDB=sum.golang.org make test`; Linux with SELinux needs the `chcon` step in `deploy/compose/README.md`; two machines work in parallel, so one folder on one machine at a time and `make pull` before each WP.
-- Next step: start Docker Desktop and re-run `make -C trading/ledger test` on `main`; then pick E6.7 (order queries), E6.8 (limit order) or write the E7.2 spec. E6.6 review follow-ups (lock lost mid-round, fatal producer recovery, batch send throughput) are listed in its Result and have no WP yet.
+- Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
+- Last verified: `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 and `dotnet format` clean on `wp/E6.7-order-queries` (`e4f4759`, 2026-12-08).
+- In flight: **E6.7 (order queries) is built, reviewed and waiting for your OK to merge** (critical area: identity and tokens). The branch `wp/E6.7-order-queries` in pp-trading is pushed. Six break-its went red; the fresh review found no critical or high issue, and the medium and the cheap lows are fixed. See the [E6.7 Result](../wp/E6.7.md).
+- Owner decisions 2026-12-08 for `docs/roadmap/urgent-fixes.md` (admin moves into Core; the file is still untracked):
+  - D1 is (a): market-data-api publishes instrument status on Kafka and the ledger keeps a local copy.
+  - D2 is as proposed: a ban does nothing in the ledger at first; `UserBanned` and an account freeze come after Layer 4.
+  - D3 is as proposed: UF-1 to UF-5 and the replay part of UF-8 come right after Layer 3; UF-6, UF-7 and the rest of UF-8 come with Layer 4.
+  - Write these into the file when UF-1 (ADR-018) starts.
+- Half-done / uncommitted:
+  - `docs/report/` (the Polish report-fix prompt and PlantUML diagrams) stays uncommitted: the owner's working material.
+  - `docs/roadmap/urgent-fixes.md` is not committed yet (see above).
+  - WP branches and the `wp/*-base` tags are kept.
+- Blocked / needs owner:
+  - the OK to merge E6.7;
+  - the E2a.10 real run (`make first-real STEP=check`, then `STEP=instruments`, in `market-data/dataset-prep/`);
+  - hidden checks (E0.2, E0.3, E0.5, E0.8, E6.3, E6.6, E6.7, E7.1);
+  - OleksiiIzv into team core;
+  - the requirements document;
+  - see also [open-questions.md](open-questions.md) and [manual-tests.md](manual-tests.md).
+- Known limits:
+  - On one machine, every browser shares one auth rate-limit bucket.
+  - The ledger has no image or compose service yet, so the gateway's `/health` is 503 by design.
+- Gotchas:
+  - `make status` reports "behind 0" from stale refs: run `git fetch` (or `make pull`) first.
+  - On a machine with Go 1.24, use `GOTOOLCHAIN=go1.27.3 GOSUMDB=sum.golang.org make test`.
+  - Linux with SELinux needs the `chcon` step in `deploy/compose/README.md`.
+  - **On the Fedora machine the ledger needs .NET SDK 10.0.403 from `~/.dotnet`.** dnf's SDK is 10.0.108, which is too old. Run `export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH` before `make -C trading/ledger test`.
+  - Build output in `trading/ledger/{src,tests}/*/{bin,obj}` was once owned by root; `chown` it back if `dotnet` says "access denied".
+  - Two machines work in parallel: one folder on one machine at a time, and `make pull` before each WP.
+- Next step:
+  - After your OK, squash-merge E6.7 into pp-trading `main` and record the merge.
+  - Then E6.8 (limit order, spec to write), or the rest of Layer 3: E8.1 to E8.4 (portfolio reads), E11.7 (order ticket), E11.9 (portfolio screen).
+  - E6.6's review follow-ups still have no WP.
