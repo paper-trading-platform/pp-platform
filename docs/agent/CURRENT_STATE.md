@@ -2,11 +2,11 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-10 (Fedora machine: E6.7 and E8.1 merged; E8.2 built and reviewed, waiting for the owner's OK)
+Updated: 2026-12-10 (Fedora machine: E6.7, E8.1 and E8.2 merged; E8.3 spec drafted, waiting for the owner's answers)
 
 - Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
-- Last verified: `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on `wp/E8.2-positions` (`2d6dcc9`, 2026-12-10).
-- In flight: **E8.2 (positions and unrealized P&L) is built, reviewed and waiting for your OK to merge** (critical area: money path). The branch `wp/E8.2-positions` in pp-trading is pushed. Seven break-its went red; the fresh review found no critical or high issue, and its suggested edge tests found and fixed a real 500 (an average cost of 0). See the [E8.2 Result](../wp/E8.2.md). E6.7 (`fb26597`) and E8.1 (`afb1cd9`) were merged with your OK on 2026-12-10.
+- Last verified: `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on merged `main` after the E8.2 squash merge (`2e8dbe6`, 2026-12-10).
+- In flight: **the [E8.3 spec](../wp/E8.3.md) (realized P&L) is a Draft waiting for your answers to D1 to D5.** E6.7 (`fb26597`), E8.1 (`afb1cd9`) and E8.2 (`2e8dbe6`) were merged with your OK on 2026-12-10.
 - Owner decisions 2026-12-08 for `docs/roadmap/urgent-fixes.md` (admin moves into Core; the file is still untracked):
   - D1 is (a): market-data-api publishes instrument status on Kafka and the ledger keeps a local copy.
   - D2 is as proposed: a ban does nothing in the ledger at first; `UserBanned` and an account freeze come after Layer 4.
@@ -17,7 +17,7 @@ Updated: 2026-12-10 (Fedora machine: E6.7 and E8.1 merged; E8.2 built and review
   - `docs/roadmap/urgent-fixes.md` is not committed yet (see above).
   - WP branches and the `wp/*-base` tags are kept.
 - Blocked / needs owner:
-  - the OK to merge E8.2;
+  - answers to E8.3's D1 to D5 (defaults proposed);
   - the E2a.10 real run (`make first-real STEP=check`, then `STEP=instruments`, in `market-data/dataset-prep/`);
   - hidden checks (E0.2, E0.3, E0.5, E0.8, E6.3, E6.6, E6.7, E7.1);
   - OleksiiIzv into team core;
@@ -34,6 +34,6 @@ Updated: 2026-12-10 (Fedora machine: E6.7 and E8.1 merged; E8.2 built and review
   - Build output in `trading/ledger/{src,tests}/*/{bin,obj}` was once owned by root; `chown` it back if `dotnet` says "access denied".
   - Two machines work in parallel: one folder on one machine at a time, and `make pull` before each WP.
 - Next step:
-  - After your OK, squash-merge E8.2 into pp-trading `main` and record the merge. Then write the E8.3 spec (realized P&L).
-  - Then the rest of Layer 3: E8.3 and E8.4 (portfolio reads), E11.7 (order ticket), E11.9 (portfolio screen). After Layer 3: UF-1 to UF-5 (D3), then Layer 4 (E6.8).
+  - After your answers, set E8.3 to Ready, tag `wp/E8.3-base`, and run `/wp E8.3`.
+  - Then the rest of Layer 3: E8.4 (history), E11.7 (order ticket), E11.9 (portfolio screen). After Layer 3: UF-1 to UF-5 (D3), then Layer 4 (E6.8).
   - E6.6's review follow-ups still have no WP.
