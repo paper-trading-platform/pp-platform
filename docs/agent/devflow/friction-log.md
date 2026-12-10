@@ -308,3 +308,9 @@ Format:
 - Scope: this project (context.md, spec template for paged reads)
 - Status: open
 
+## 2026-12-10, E8.1 (Claude Code, Opus 5.5)
+
+- **Break-it scripts that restore with `git checkout -- <file>` also throw away uncommitted work.** A review fix to `GetAccount.cs` that was not committed yet was lost when the break-it rerun restored the file. It was noticed in `git status` and re-applied. Commit, or `git stash`, before a break-it run, or restore from a saved copy of the file instead.
+- **Counting Valkey reads with `keyspace_hits + keyspace_misses` is noisy.** StackExchange.Redis reads its own `__Booksleeve_TieBreak` key when it connects and on each configuration check. Count `cmdstat_hget` calls from `INFO commandstats` instead (the fresh review caught this).
+- **A concurrency test that only asserts an invariant can pass without seeing the race.** Also assert that some samples were taken mid-run (the fresh review caught this too).
+
