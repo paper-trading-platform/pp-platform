@@ -314,3 +314,8 @@ Format:
 - **Counting Valkey reads with `keyspace_hits + keyspace_misses` is noisy.** StackExchange.Redis reads its own `__Booksleeve_TieBreak` key when it connects and on each configuration check. Count `cmdstat_hget` calls from `INFO commandstats` instead (the fresh review caught this).
 - **A concurrency test that only asserts an invariant can pass without seeing the race.** Also assert that some samples were taken mid-run (the fresh review caught this too).
 
+## 2026-12-10, E8.2 (Claude Code, Opus 5.5)
+
+- **The spec's break-it (c) was weaker than written.** In the contract example, average × quantity rounds to the same micro-USD as the cost basis, so the break did not fail that check. When a break-it depends on rounding, compute in the spec which case catches it in both rounding directions.
+- **The cheap edge tests the review suggested found a real 500.** A cost basis of 0 met `Price`'s "always above 0" rule, while the contract allows an `averageCost` of `0.00000000`. In money WPs, add zero and boundary rows by default, not only when a review suggests them.
+
