@@ -319,3 +319,12 @@ Format:
 - **The spec's break-it (c) was weaker than written.** In the contract example, average × quantity rounds to the same micro-USD as the cost basis, so the break did not fail that check. When a break-it depends on rounding, compute in the spec which case catches it in both rounding directions.
 - **The cheap edge tests the review suggested found a real 500.** A cost basis of 0 met `Price`'s "always above 0" rule, while the contract allows an `averageCost` of `0.00000000`. In money WPs, add zero and boundary rows by default, not only when a review suggests them.
 
+
+## 2026-12-13, parallel run: E8.3 (Claude Code, Opus 5.5, parent) with E8.4 and E11.7 (Claude Code, Sonnet 5.5, delegated children)
+
+- **Three WPs in parallel worked with one rule: the parent takes its own worktree (`.worktrees/E8.3-trading`), each child the repo's main checkout of a repo nobody else touches that day (or the only branch in it).** T3's worktree isolation copies only the umbrella, not the nested domain repos, so `isolation: shared` plus a separate worktree for the parent was the working setup. The children wrote their Result drafts into the umbrella without committing; the parent committed docs.
+- **The Sonnet children did good work and passed every check and break-it, but the fresh-context review still found one high in E11.7.** A 2xx whose body can't be parsed was classified as "not placed", which is a double-order risk. The review caught it; the child's own tests used a `null` body, which goes down another path. Keep the fresh review for lighter-model WPs even outside the critical areas.
+- **The E8.4 spec had a frozen-clock trap:** "newest first" tests need the fake clock advanced between orders, because E6.5 stamps `filled_at` in whole seconds. The spec didn't say so, and the child lost one red-to-green cycle. Specs for history and order reads should name the clock.
+- **The E8.4 spec's check 9 grep lacked `-r`.** It found nothing for the wrong reason. Acceptance greps over a directory need `-r`.
+- **E8.3: the Valkey price in tests must be an 8-decimal string.** A test helper that wrote "100" gave `no-price` 422s on the first red run, mixed in with the expected 404s. Read the red output, not only the count.
+- **The host shell prints a Node version warning on every command in the web folder** (both children noted it). It is harmless but clutters every tool result.

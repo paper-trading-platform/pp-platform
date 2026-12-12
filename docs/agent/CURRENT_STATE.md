@@ -2,15 +2,14 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-13 (Fedora machine: E8.3, E8.4 and E11.7 Ready and built in parallel)
+Updated: 2026-12-13 (Fedora machine: E8.3, E8.4 and E11.7 built in parallel; E11.7 merged; E8.3 and E8.4 wait for the owner's OK)
 
 - Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
-- Last verified: `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on merged `main` after the E8.2 squash merge (`2e8dbe6`, 2026-12-10).
-- In flight (2026-12-13, three WPs in parallel, base tags set, lock `chore(lock): base for E8.3, E8.4, E11.7`):
-  - [E8.3](../wp/E8.3.md) realized P&L: the parent session, in the worktree `.worktrees/E8.3-trading` (branch `wp/E8.3-realized-pnl`);
-  - [E8.4](../wp/E8.4.md) fill history: a delegated Sonnet child, in `trading/` (branch `wp/E8.4-history`);
-  - [E11.7](../wp/E11.7.md) order ticket: a delegated Sonnet child, in `web/` (branch `wp/E11.7-order-ticket`);
-  - children do not merge and do not commit umbrella docs; the parent reviews from a fresh context, merges (E8.3 and E8.4 only with the owner's OK) and records.
+- Last verified: 2026-12-13: `ng test` 332 of 332, lint and build clean on E11.7's branch (tree equal to pp-web `main` `46998ea`); before that, `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on merged `main` after the E8.2 squash merge (`2e8dbe6`, 2026-12-10).
+- In flight (2026-12-13, three WPs built in parallel; lock `dd8a7a7`):
+  - [E8.3](../wp/E8.3.md) realized P&L: built (parent, worktree `.worktrees/E8.3-trading`, branch `wp/E8.3-realized-pnl`); 331 of 331 there, `dotnet format` clean; review 0 critical, 0 high, 0 medium, lows fixed. **Waiting for your OK to merge.**
+  - [E8.4](../wp/E8.4.md) fill history: built (Sonnet child, `trading/` on `wp/E8.4-history`); 345 of 345 there, review 0 critical, 0 high, 0 medium, lows fixed. **Waiting for your OK to merge.** Merge after E8.3: `Program.cs` and the README conflict by one line each.
+  - [E11.7](../wp/E11.7.md) order ticket: merged into pp-web `main` as `46998ea` (not critical); 332 of 332 `ng test`, lint and build clean; the review's high (an unreadable 2xx counted as "not placed") fixed.
 - Owner decisions 2026-12-08 for `docs/roadmap/urgent-fixes.md` (admin moves into Core; the file is still untracked):
   - D1 is (a): market-data-api publishes instrument status on Kafka and the ledger keeps a local copy.
   - D2 is as proposed: a ban does nothing in the ledger at first; `UserBanned` and an account freeze come after Layer 4.
@@ -21,7 +20,7 @@ Updated: 2026-12-13 (Fedora machine: E8.3, E8.4 and E11.7 Ready and built in par
   - `docs/roadmap/urgent-fixes.md` is not committed yet (see above).
   - WP branches and the `wp/*-base` tags are kept.
 - Blocked / needs owner:
-  - answers to E8.3's D1 to D5 (defaults proposed);
+  - the OK to merge E8.3 and E8.4 (critical area);
   - the E2a.10 real run (`make first-real STEP=check`, then `STEP=instruments`, in `market-data/dataset-prep/`);
   - hidden checks (E0.2, E0.3, E0.5, E0.8, E6.3, E6.6, E6.7, E7.1);
   - OleksiiIzv into team core;
@@ -38,6 +37,6 @@ Updated: 2026-12-13 (Fedora machine: E8.3, E8.4 and E11.7 Ready and built in par
   - Build output in `trading/ledger/{src,tests}/*/{bin,obj}` was once owned by root; `chown` it back if `dotnet` says "access denied".
   - Two machines work in parallel: one folder on one machine at a time, and `make pull` before each WP.
 - Next step:
-  - After your answers, set E8.3 to Ready, tag `wp/E8.3-base`, and run `/wp E8.3`.
-  - Then the rest of Layer 3: E8.4 (history), E11.7 (order ticket), E11.9 (portfolio screen). After Layer 3: UF-1 to UF-5 (D3), then Layer 4 (E6.8).
-  - E6.6's review follow-ups still have no WP.
+  - With your OK: squash-merge E8.3 into pp-trading `main`, then E8.4 (resolve the one-line `Program.cs` and README conflict, rerun the gate on the merged `main`), push, and record both merges.
+  - Then E11.9 (portfolio screen), the last WP of Layer 3. After Layer 3: UF-1 to UF-5 (D3), then Layer 4 (E6.8).
+  - E6.6's review follow-ups still have no WP. Two follow-ups from today's reviews are on the ROADMAP "Later": µs `filled_at`, and CORS `Idempotent-Replayed`.
