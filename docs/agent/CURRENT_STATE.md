@@ -2,11 +2,17 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-13 (Fedora machine: E8.3, E8.4 and E11.7 built in parallel and merged)
+Updated: 2026-12-13 (Fedora machine: E8.3, E8.4, E11.7 merged; E11.9, E2.7 and E5.6 being built in parallel by children; UF-1 by the parent)
 
 - Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
 - Last verified: 2026-12-13: `make -C trading/ledger test lint` 362 of 362 and `dotnet format` clean on merged pp-trading `main` (`441aab5`, E8.3 and E8.4); `ng test` 332 of 332, lint and build clean on E11.7's branch (tree equal to pp-web `main` `46998ea`); before that, `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on merged `main` after the E8.2 squash merge (`2e8dbe6`, 2026-12-10).
-- In flight: nothing. On 2026-12-13, three WPs were built in parallel and merged: [E8.3](../wp/E8.3.md) realized P&L (`5f6a334`, with your OK), [E8.4](../wp/E8.4.md) fill history (`441aab5`, with your OK) and [E11.7](../wp/E11.7.md) order ticket (pp-web `46998ea`). E8.4 and E11.7 were built by Sonnet 5.5 children; every WP had a fresh-context review.
+- In flight (2026-12-13, second parallel round; base tags set, lock `chore(lock): base for E11.9, E2.7, E5.6`):
+  - [E11.9](../wp/E11.9.md) portfolio screen: a Sonnet child in `web/` (branch `wp/E11.9-portfolio`);
+  - [E2.7](../wp/E2.7.md) ingestion checks the JWT and `replay:control` (UF-5): a Sonnet child in `market-data/` (branch `wp/E2.7-replay-auth`);
+  - [E5.6](../wp/E5.6.md) order event channel: a Sonnet child in `identity-edge/` (branch `wp/E5.6-order-events`), treated as critical (identity and tokens);
+  - UF-1 (ADR-018, admin into Core): the parent, in the umbrella;
+  - children do not merge and do not commit umbrella docs; the parent reviews from a fresh context and merges (E5.6 only with the owner's OK).
+- Merged earlier on 2026-12-13: E8.3 (`5f6a334`), E8.4 (`441aab5`), E11.7 (pp-web `46998ea`).
 - Owner decisions 2026-12-08 for `docs/roadmap/urgent-fixes.md` (admin moves into Core; the file is still untracked):
   - D1 is (a): market-data-api publishes instrument status on Kafka and the ledger keeps a local copy.
   - D2 is as proposed: a ban does nothing in the ledger at first; `UserBanned` and an account freeze come after Layer 4.
