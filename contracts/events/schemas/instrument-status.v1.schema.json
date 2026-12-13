@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pp-trade.local/contracts/events/schemas/instrument-status.v1.schema.json",
+  "title": "InstrumentStatusChanged v1",
+  "description": "Topic instrument-status, key symbol, 1 partition, compacted. Produced by market-data-api when an admin disables or enables an instrument, and only when the status actually changes (E17.1, ADR-018 D1). Delivery is at least once and in order per symbol. statusVersion rises by 1 or more per symbol: a consumer ignores an event whose statusVersion is not higher than the one it holds. An instrument that never changed has no event and is active (its status from the seed file, E0.14).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Uuid"
+    },
+    "type": {
+      "const": "InstrumentStatusChanged"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "status",
+        "statusVersion",
+        "changedAt"
+      ],
+      "properties": {
+        "symbol": {
+          "$ref": "https://pp-trade.local/contracts/events/schemas/common.schema.json#/$defs/Symbol"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        "statusVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

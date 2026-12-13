@@ -15,7 +15,7 @@ INVALID_CASES := \
 INSTRUMENT_MANIFEST := ticks/samples/valid/manifest.json
 
 # OpenAPI files linted and checked by `make openapi` (E0.5); names match redocly.yaml `apis`.
-OPENAPI_APIS := auth market-data ledger ledger-internal admin-replay stream
+OPENAPI_APIS := auth market-data ledger ledger-internal admin-replay admin-users admin-instruments stream
 
 .PHONY: test lint generate-samples openapi instruments check-pins
 

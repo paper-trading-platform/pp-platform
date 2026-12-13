@@ -1,0 +1,342 @@
+openapi: 3.1.0
+info:
+  title: User admin API
+  version: 0.1.0
+  description: |
+    Find, ban and unban users (identity-edge/auth, E17.2). Served behind the gateway at
+    `/api/admin/users`. Every operation needs the permission `users:manage` (ADR-016; granted by the
+    `admin` role, in auth). The gateway answers 403 without it (E17.3), and auth checks it too
+    (ADR-016, defense in depth).
+
+    What an admin sees about another user is identity only: id, email, roles, status and the ban time.
+    No balances, orders or positions: no permission reads another user's trading data (ADR-016 point 5, as
+    amended for `users:manage`; E17.1 D2).
+
+    **Effect of a ban** (ADR-018). Auth refuses login, refresh, `GET /me` and a stream ticket for a banned
+    user, and revokes the user's refresh tokens. An access token already issued keeps working until it
+    expires (at most 15 minutes, ADR-016). The ledger is not told (ADR-018 D2), so the user's open orders stay.
+
+    **The caller must be active.** Auth answers 403 to every operation here when the caller's own status is
+    not `active`, checked on each request against its own user table, not from the token. So a banned admin
+    cannot unban themselves or ban others with an access token that has not expired yet (E17.2).
+
+    **Effect of an unban.** Login works again. Nothing else is restored: the refresh tokens revoked by the
+    ban stay revoked, so the user signs in again.
+
+    Ban and unban are idempotent: repeating one answers 200 with the current state and changes nothing
+    (`bannedAt` keeps its first value). Nobody can ban themselves: `409 cannot-ban-self` when `userId` is
+    the caller's own `sub`, so the last admin cannot lock everyone out by accident. An admin may ban another admin.
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /api/admin
+    description: Through the gateway; needs the permission users:manage.
+tags:
+  - name: users
+    description: List, read, ban and unban users.
+security:
+  - bearer: [users:manage]
+paths:
+  /users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      summary: List users
+      description: Ordered by `createdAt`, then `id`, oldest first.
+      security:
+        - bearer: [users:manage]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Only users with this status.
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: q
+          in: query
+          required: false
+          description: |
+            Email prefix, case-insensitive. Matched literally: `%` and `_` are ordinary characters (auth
+            escapes them if it uses `LIKE`).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 254
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+              example:
+                items:
+                  - id: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+                    email: trader@example.org
+                    roles: [trader]
+                    status: active
+                    createdAt: '2026-01-02T14:30:00Z'
+                    bannedAt: null
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{userId}:
+    get:
+      tags: [users]
+      operationId: getUser
+      summary: One user
+      security:
+        - bearer: [users:manage]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{userId}/ban:
+    post:
+      tags: [users]
+      operationId: banUser
+      summary: Ban a user
+      description: |
+        Sets the status to `banned`, records `bannedAt`, and revokes the user's refresh tokens. Idempotent:
+        banning a banned user answers 200 and changes nothing. Effects are in the API description.
+      security:
+        - bearer: [users:manage]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/BannedUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: '`userId` is the caller''s own `sub`; nobody can ban themselves.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              example:
+                type: urn:pptrade:problem:cannot-ban-self
+                title: You can't ban yourself
+                status: 409
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{userId}/unban:
+    post:
+      tags: [users]
+      operationId: unbanUser
+      summary: Unban a user
+      description: |
+        Sets the status to `active` and clears `bannedAt`. Login works again; revoked refresh tokens stay
+        revoked. Idempotent: unbanning an active user answers 200 and changes nothing.
+      security:
+        - bearer: [users:manage]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/ActiveUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearer:
+      $ref: './common.yaml#/components/securitySchemes/bearer'
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: The user's id (the same as the ledger account id, ADR-012), lower case.
+      schema:
+        $ref: '#/components/schemas/UserId'
+  schemas:
+    UserId:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      example: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+    UserStatus:
+      type: string
+      enum: [active, banned]
+    AdminUser:
+      type: object
+      description: |
+        A user as an admin sees them: identity fields only. No balances, orders or positions (ADR-016
+        point 5 as amended for `users:manage`; E17.1 D2).
+      additionalProperties: false
+      required: [id, email, roles, status, createdAt, bannedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/UserId'
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          description: For display only. Checks use permissions (ADR-016).
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        createdAt:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        bannedAt:
+          description: When the user was banned; null while active.
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Timestamp'
+            - type: 'null'
+    AdminUserPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        nextCursor:
+          $ref: './common.yaml#/components/schemas/NextCursor'
+  responses:
+    User:
+      description: The user.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AdminUser'
+          example:
+            id: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+            email: trader@example.org
+            roles: [trader]
+            status: active
+            createdAt: '2026-01-02T14:30:00Z'
+            bannedAt: null
+    BannedUser:
+      description: The user, now with `status` `banned`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AdminUser'
+          example:
+            id: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+            email: trader@example.org
+            roles: [trader]
+            status: banned
+            createdAt: '2026-01-02T14:30:00Z'
+            bannedAt: '2026-01-05T09:00:00Z'
+    ActiveUser:
+      description: The user, now with `status` `active`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AdminUser'
+          example:
+            id: 3f1e2d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+            email: trader@example.org
+            roles: [trader]
+            status: active
+            createdAt: '2026-01-02T14:30:00Z'
+            bannedAt: null
+    BadRequest:
+      description: The request is not valid (for example `userId` is not a UUID).
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+            errors:
+              userId:
+                - must be a UUID
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Sign in to continue
+            status: 401
+    Forbidden:
+      description: The token lacks the permission `users:manage`, or the caller's own status is not `active`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:forbidden
+            title: Admins only
+            status: 403
+    UserNotFound:
+      description: No user with this id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:user-not-found
+            title: No such user
+            status: 404
+    TooManyRequests:
+      description: Rate limited; retry after the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:rate-limited
+            title: Too many requests
+            status: 429
+    InternalError:
+      description: An unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500

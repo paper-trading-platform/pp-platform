@@ -15,11 +15,12 @@ Freeze the boundaries early, so that services can be built in parallel by differ
 ```
 contracts/
   ticks/        tick-file format spec, sample file, manifest format, validation script   (E0.2)
-  events/       JSON Schemas: ticks, order-events, anomalies, DLQ envelope; keys and partitions   (E0.3)
+  events/       JSON Schemas: ticks, order-events, anomalies, DLQ envelope, instrument-status; keys and partitions   (E0.3, E17.1)
   read-models/  latest-price key and bar views published by tick-writer   (E0.3, ADR-008)
   redis/        Valkey keys two services share (the stream ticket): keys.json, schema, examples, validator   (E0.18)
   instruments/  instrument seed file (instruments.json): format, schema, samples, validator   (E0.14)
   openapi/      common, auth, market-data, ledger, ledger-internal, admin-replay, stream   (E0.5)
+                admin-users, admin-instruments   (E17.1)
   package.json  pinned Node tooling (ajv, Redocly CLI); validators use Node built-ins where possible
   release/      check-pins.mjs: validates every domain repo's contracts.version   (E0.10)
   Makefile      lint and validate everything
@@ -34,6 +35,7 @@ contracts/
 | E0.10 | Contract pins ([spec](../docs/wp/E0.10.md)) | E0.9 |
 | E0.14 | Instrument seed format and replay-clock wording ([spec](../docs/wp/E0.14.md)) | E0.2, E0.5 |
 | E0.18 | Valkey key contract for the stream ticket ([spec](../docs/wp/E0.18.md)) | E1.6 |
+| E17.1 | Admin API contract: user ban, instrument disable, `instrument-status` event ([spec](../docs/wp/E17.1.md)) | E0.5, E0.12, E2.5 |
 
 Details and "done when": [build roadmap, E0](../docs/roadmap/build-roadmap.md#e0-foundations).
 

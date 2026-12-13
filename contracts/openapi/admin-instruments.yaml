@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Instrument admin API
+  version: 0.1.0
+  description: |
+    Disable and enable instruments (market-data/market-data-api, E17.4). Served behind the gateway at
+    `/api/admin/instruments`. Every operation needs the permission `instruments:manage` (ADR-016; granted
+    by the `admin` role, in auth). The gateway answers 403 without it (E17.3), and market-data-api checks it
+    too (ADR-016, defense in depth).
+
+    There is no admin list: the public `GET /api/market/instruments` (market-data.yaml) already returns every
+    instrument with its `status`, and its description does not hide disabled ones.
+
+    **Effect of disabling** (ADR-018). The instrument keeps its prices and bars. New orders for it are refused
+    by the ledger with `instrument-disabled` (E17.5); open orders stay. The ledger learns of the change from
+    the Kafka topic `instrument-status` (events/schemas/instrument-status.v1.schema.json), not from a
+    call on the order path.
+
+    Disable and enable are idempotent: a repeat answers 200 with the current instrument. The status change
+    is published on `instrument-status` **only when the status actually changes**; a repeat publishes nothing.
+  license:
+    name: All rights reserved (course project)
+    url: https://github.com/paper-trading-platform/pp-platform
+servers:
+  - url: /api/admin/instruments
+    description: Through the gateway; needs the permission instruments:manage.
+tags:
+  - name: instruments
+    description: Disable and enable instruments.
+security:
+  - bearer: [instruments:manage]
+paths:
+  /{symbol}/disable:
+    post:
+      tags: [instruments]
+      operationId: disableInstrument
+      summary: Disable an instrument
+      description: Sets `status` to `disabled`. Idempotent. Effects are in the API description.
+      security:
+        - bearer: [instruments:manage]
+      parameters:
+        - $ref: '#/components/parameters/SymbolPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/DisabledInstrument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/InstrumentNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /{symbol}/enable:
+    post:
+      tags: [instruments]
+      operationId: enableInstrument
+      summary: Enable an instrument
+      description: Sets `status` to `active`. Idempotent. New orders are accepted again.
+      security:
+        - bearer: [instruments:manage]
+      parameters:
+        - $ref: '#/components/parameters/SymbolPath'
+      responses:
+        '200':
+          $ref: '#/components/responses/EnabledInstrument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/InstrumentNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearer:
+      $ref: './common.yaml#/components/securitySchemes/bearer'
+  parameters:
+    SymbolPath:
+      name: symbol
+      in: path
+      required: true
+      schema:
+        $ref: './common.yaml#/components/schemas/Symbol'
+  responses:
+    DisabledInstrument:
+      description: The instrument, now with `status` `disabled`.
+      content:
+        application/json:
+          schema:
+            $ref: './market-data.yaml#/components/schemas/Instrument'
+          example:
+            symbol: BTCUSDT
+            name: Bitcoin / Tether
+            exchange: BINANCE
+            currency: USD
+            tickSize: '0.01000000'
+            status: disabled
+    EnabledInstrument:
+      description: The instrument, now with `status` `active`.
+      content:
+        application/json:
+          schema:
+            $ref: './market-data.yaml#/components/schemas/Instrument'
+          example:
+            symbol: BTCUSDT
+            name: Bitcoin / Tether
+            exchange: BINANCE
+            currency: USD
+            tickSize: '0.01000000'
+            status: active
+    BadRequest:
+      description: The request is not valid (for example a malformed symbol).
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:validation
+            title: The request is not valid
+            status: 400
+            errors:
+              symbol:
+                - must match ^[A-Z0-9]{2,20}$
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:unauthorized
+            title: Sign in to continue
+            status: 401
+    Forbidden:
+      description: The token lacks the permission `instruments:manage`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:forbidden
+            title: Admins only
+            status: 403
+    InstrumentNotFound:
+      description: No instrument with this symbol.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:instrument-not-found
+            title: No such instrument
+            status: 404
+    InternalError:
+      description: An unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Problem'
+          example:
+            type: urn:pptrade:problem:internal
+            title: Something went wrong
+            status: 500

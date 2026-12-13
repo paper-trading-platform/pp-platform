@@ -13,6 +13,7 @@ const schemaByExample = {
   "order-events.v1": "order-events.v1.schema.json",
   "anomaly-flagged.v1": "anomaly-flagged.v1.schema.json",
   "market-clock.v1": "market-clock.v1.schema.json",
+  "instrument-status.v1": "instrument-status.v1.schema.json",
   "dlq-envelope": "dlq-envelope.schema.json"
 };
 

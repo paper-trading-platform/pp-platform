@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), ".build");
-const PUBLIC = ["auth", "market-data", "ledger", "admin-replay", "stream"];
+const PUBLIC = ["auth", "market-data", "ledger", "admin-replay", "admin-users", "admin-instruments", "stream"];
 const INTERNAL = ["ledger-internal"];
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 const errors = [];
@@ -85,7 +85,8 @@ for (const [name, doc] of Object.entries(docs)) {
     }
     // 4. Only the operations listed as public may opt out of security.
     const sec = "security" in op ? op.security : doc.security;
-    const isPublic = !sec || sec.length === 0;
+    // an empty alternative (`{}`) means "no credential", so an operation that offers one is public too
+    const isPublic = !sec || sec.length === 0 || sec.some((req) => Object.keys(req).length === 0);
     if (isPublic && !PUBLIC_OPS.has(op.operationId)) errors.push(`${id}: public (no security) but not in the public allowlist`);
     if (!isPublic && PUBLIC_OPS.has(op.operationId)) errors.push(`${id}: expected public, but security is required`);
   }
@@ -124,7 +125,31 @@ const needs = (name, opId, perm) => {
   if (!found) { errors.push(`${name}: operation ${opId} missing`); return; }
   if (!scopesOf(docs[name], found.op).includes(perm)) errors.push(`${name} ${opId}: must require ${perm}`);
 };
-for (const { op } of docs["admin-replay"] ? ops(docs["admin-replay"]) : []) needs("admin-replay", op.operationId, "replay:control");
+// 7. Admin APIs (ADR-016, ADR-018): every operation requires exactly one permission, and it is the API's
+//    own. `security: []`, a token without a permission, a second permission or another API's permission fails.
+const ADMIN_APIS = { "admin-users": "users:manage", "admin-instruments": "instruments:manage", "admin-replay": "replay:control" };
+//    The security is exactly one alternative, `{ bearer: [perm] }`: a second alternative (`{}`, another scheme)
+//    would be another way in. Every `admin-*` API must be listed here, so a new one cannot skip this rule.
+for (const name of Object.keys(docs)) if (name.startsWith("admin-") && !(name in ADMIN_APIS)) errors.push(`${name}: admin API without its permission in ADMIN_APIS (check.mjs)`);
+for (const [name, perm] of Object.entries(ADMIN_APIS)) {
+  if (!docs[name]) { errors.push(`${name}: admin API missing`); continue; }
+  for (const { path: p, method, op } of ops(docs[name])) {
+    const sec = "security" in op ? op.security : docs[name].security || [];
+    const only = sec.length === 1 && Object.keys(sec[0]).length === 1 && Array.isArray(sec[0].bearer)
+      && sec[0].bearer.length === 1 && sec[0].bearer[0] === perm;
+    if (!only) {
+      errors.push(`${name} ${method.toUpperCase()} ${p} (${op.operationId}): security must be exactly [{ bearer: [${perm}] }], found ${JSON.stringify(sec)}`);
+    }
+  }
+}
+// 8. What an admin sees about another user is identity only (E17.1 D2, ADR-016 point 5 as amended):
+//    AdminUser has exactly these fields; a new one is a contract decision, not an accident.
+const ADMIN_USER_FIELDS = ["bannedAt", "createdAt", "email", "id", "roles", "status"];
+const adminUser = docs["admin-users"]?.components?.schemas?.AdminUser;
+const adminUserFields = Object.keys(adminUser?.properties || {}).sort();
+if (adminUser?.additionalProperties !== false || adminUserFields.join() !== ADMIN_USER_FIELDS.join()) {
+  errors.push(`admin-users AdminUser: must be closed with exactly [${ADMIN_USER_FIELDS.join(", ")}], found [${adminUserFields.join(", ")}]`);
+}
 needs("ledger", "placeOrder", "orders:write");
 needs("ledger", "cancelOrder", "orders:write");
 

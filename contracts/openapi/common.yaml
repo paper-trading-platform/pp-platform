@@ -137,11 +137,11 @@ components:
         |---|---|---|
         | `orders:write` | placing and cancelling one's own orders | role `trader` |
         | `replay:control` | everything under `/api/admin/replay` | role `admin` |
+        | `users:manage` | everything under `/api/admin/users`: list, read, ban and unban users (E17.1) | role `admin` |
+        | `instruments:manage` | everything under `/api/admin/instruments`: disable and enable instruments (E17.1) | role `admin` |
 
-        Reserved, not issued until their WP lands: `users:manage` (ban and unban),
-        `instruments:manage` (disable and enable). No permission grants access to another
-        user's data.
-      enum: [orders:write, replay:control]
+        No permission grants access to another user's account, orders or positions.
+      enum: [orders:write, replay:control, users:manage, instruments:manage]
   parameters:
     Cursor:
       name: cursor

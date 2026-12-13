@@ -1,0 +1,12 @@
+{
+  "eventId": "6c1d7e5f-0b2a-4e63-9d8f-3a4b5c6d7e8f",
+  "type": "InstrumentStatusChanged",
+  "version": 1,
+  "occurredAt": "2026-01-05T09:00:00Z",
+  "payload": {
+    "symbol": "BTCUSDT",
+    "status": "active",
+    "statusVersion": 2,
+    "changedAt": "2026-01-05T09:00:00Z"
+  }
+}

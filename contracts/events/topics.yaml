@@ -33,3 +33,13 @@ topics:
     producer: ingestion
     consumers: [leaderboard]
     availability: Extended
+  # Compacted: a consumer that starts from the beginning gets the latest status of every instrument that
+  # ever changed. An instrument that never changed has no event and is active (seed file, E0.14).
+  - name: instrument-status
+    key: symbol
+    partitions: 1
+    cleanup: compact
+    # Not applied under compaction; kept because deploy/compose/init/kafka-topics.sh reads a retention for every topic.
+    retention: 30d
+    producer: market-data-api
+    consumers: [ledger]

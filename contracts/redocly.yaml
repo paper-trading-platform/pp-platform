@@ -14,6 +14,10 @@ apis:
     root: openapi/ledger-internal.yaml
   admin-replay:
     root: openapi/admin-replay.yaml
+  admin-users:
+    root: openapi/admin-users.yaml
+  admin-instruments:
+    root: openapi/admin-instruments.yaml
   stream:
     root: openapi/stream.yaml
     rules:
