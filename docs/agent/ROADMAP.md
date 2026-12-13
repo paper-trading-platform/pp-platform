@@ -4,10 +4,10 @@
 The short version, for the owner and for agents. Each line links to where the detail lives. The full epic and WP tables are in the [build roadmap](../roadmap/build-roadmap.md); the principles are in the [constitution](../CONSTITUTION.md).
 
 ## In short
-- **Goal:** Layer 3 (market orders end to end) is the must-ship line, in under two months, with the graded docs (E15) alongside. Layers 4 and 5 are the target if time allows. Extended epics come only after Layer 5.
+- **Goal:** Layer 3 (market orders end to end) is the must-ship line, in under two months, with the graded docs (E15) alongside. Layers 4 and 5 are the target if time allows, with the load test (E13) alongside. The other Extended epics are design only and become the final document's extensions chapter ([ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)).
 - **Unit of work:** a WP = one folder, one PR, checks as commands. Spec file: `docs/wp/<ID>.md` ([template](../wp/_template.md)).
 - **Second goal:** compare agents (Claude Code, Cursor, Codex CLI) on the ★ WPs ([protocol](devflow/agent-comparison.md)), and turn what we learn into agent-kit improvements ([friction log](devflow/friction-log.md), [ECC backlog](devflow/ecc-backlog.md)).
-- **Cut order** ([ADR-018](decisions/ADR-018-admin-in-core.md)): E7 (fall back to E7.F), then E14a, then the Layer 4 half of administration (E17.4, E17.5, E17.7), then Extended. Never cut E15, the money path (E6.3 to E6.5, E6.12), the Layer 3 half of administration (E17.1 to E17.3, E2.7, E17.6) or a runnable `main`.
+- **Cut order** ([ADR-018](decisions/ADR-018-admin-in-core.md), [ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)): E7 (fall back to E7.F), then E14a, then E13, then the Layer 4 half of administration (E17.4, E17.5, E17.7). Never cut E15 (with E15.6), the money path (E6.3 to E6.5, E6.12), the Layer 3 half of administration (E17.1 to E17.3, E2.7, E17.6) or a runnable `main`.
 
 ## Layers
 | Layer | You can run | Epics, with folder links | Status |
@@ -20,7 +20,8 @@ The short version, for the owner and for agents. Each line links to where the de
 | 4 Limit orders | limit orders filled by the engine | E6.8 to E6.12, E7 order-engine (`trading:order-engine/AGENTS.md`), E11.8 | not started |
 | 5 Local Kubernetes | whole app on kind | E14a [deploy](../../deploy/AGENTS.md) | not started |
 | Alongside from 3 | the graded deliverables | E15 (`docs/`) | not started |
-| Extended | only after Layer 5 | E9 ml (`market-data:ml/AGENTS.md`), E13, E16, E10 leaderboard (`trading:leaderboard/AGENTS.md`), E11b, E14b | not planned |
+| Alongside from 3: load test (Core, [ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)) | measured capacity against the design's numbers | E13.1 (`market-data:ingestion`), E13.2a (`identity-edge:stream-gateway`), E13.2b (`trading:ledger`), E13.2 (`deploy/compose`), E13.3 and E13.4 (`tools/`), E13.5 (`docs/`) | not started; every input merged, can start now |
+| Design only ([ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)) | not built; written up by E15.6 | E9 ml (`market-data:ml/AGENTS.md`), E16, E10 leaderboard (`trading:leaderboard/AGENTS.md`), E11b, E14b | design only |
 
 **Parallel lanes.** Start at once: E0.1, E0.7, E6.3, E7.1. After E0.1: E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5. Layer 1 has four lanes (E2a, E2, E3, E4 with E11) that meet at E3.6. **Longest chain:** E0.3 → E0.4 → E3.2 → E3.4 → E6.5 → E6.8 → E6.10 → E7.3 → E7.5.
 

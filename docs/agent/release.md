@@ -25,7 +25,7 @@ Planned in E0.6 (GitHub Actions): a path-filtered workflow per folder (build, te
 |---|---|---|---|
 | local compose | localhost (ports in E0.4) | the working tree | `make up` |
 | local kind | localhost (E14a) | `main` | `make k8s-up` (E14a.6) |
-| GCP (Extended) | — | — | E14b only, if time remains |
+| GCP (design only, [ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)) | — | — | not built; E14b is described in the final document |
 
 ## Secrets
 Local `.env` files only, untracked. Each service's `.env.example` lists the variable names. The admin seed credentials (E1.1) and the JWT signing keys (E1.4) are the first secrets, and their names get listed here when those WPs land.

@@ -90,9 +90,9 @@ Six layers, each ending in something you can run. The longest dependency chain r
 | 4 | Limit orders | Limit orders filled by the order engine | E6.8 to E6.12, E7, E11.8; admin: E17.4, E17.5, E17.7 |
 | 5 | Local Kubernetes | Whole app on a local cluster (kind) | E14a |
 
-Alongside from Layer 3: E15 docs and demo, never cut. After Layer 5, if time remains: E9, E13, E16, E10, E11b, E14b.
+Alongside from Layer 3: E15 docs and demo, never cut, and E13 load test and metrics (Core since [ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md); all its inputs are merged). E9, E16, E10, E11b and E14b are design only: they are not built, and E15.6 writes them up as the final document's extensions chapter.
 
-Administration (E17) is Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md) (2026-12-13).
+Administration (E17) is Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md) (2026-12-13); the load test (E13) since [ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md) (2026-12-13).
 
 Layer 3 is the first complete app, so stopping there still leaves a working product.
 
@@ -102,7 +102,7 @@ Layer 3 is the first complete app, so stopping there still leaves a working prod
 - **After E0.1:** E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5.
 - **Layer 1 has four lanes** that only meet at the integration test E3.6: data prep (E2a), ingestion (E2), the pipeline (E3), and the API with the chart (E4, E11).
 - **Longest chain**, which sets how early limit orders can finish: E0.3, E0.4, E3.2, E3.4, E6.5, E6.8, E6.10, E7.3, E7.5. E6.5 can start earlier against a Redis you seed by hand.
-- **Cut order if time runs short** ([ADR-018](../agent/decisions/ADR-018-admin-in-core.md)): E7 (fall back to E7.F), then E14a, then the Layer 4 half of E17 (E17.4, E17.5, E17.7), then the Extended epics. Never E15, the money path (E6.3 to E6.5, E6.12), the Layer 3 half of E17 (E17.1 to E17.3, E2.7, E17.6) or a runnable main branch.
+- **Cut order if time runs short** ([ADR-018](../agent/decisions/ADR-018-admin-in-core.md), [ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md)): E7 (fall back to E7.F), then E14a, then E13, then the Layer 4 half of E17 (E17.4, E17.5, E17.7). Never E15 (with E15.6), the money path (E6.3 to E6.5, E6.12), the Layer 3 half of E17 (E17.1 to E17.3, E2.7, E17.6) or a runnable main branch. The design-only epics are not in the cut order: they are not built.
 
 ## Layers 0 and 1: foundations, data and the price pipeline
 
@@ -276,7 +276,7 @@ Folder `web/dashboard/`, Angular, Layers 1 to 4. Core screens only; extras are E
 
 ## Layers 4 and 5: limit orders, local Kubernetes and the written deliverable
 
-Layer 4 adds the order engine for limit orders. Layer 5 runs the whole app on local Kubernetes. Documentation and the demo run alongside from Layer 3 and are never cut.
+Layer 4 adds the order engine for limit orders. Layer 5 runs the whole app on local Kubernetes. Documentation and the demo run alongside from Layer 3 and are never cut; so does the load test (E13), which can be cut.
 
 ### E7 Order engine
 
@@ -315,6 +315,21 @@ Folder `docs/`, Core, working from Layer 3 onward. Never cut: these are the grad
 | E15.3 | API | API reference | Generated from the OpenAPI files and committed to `docs/`. | E0.5 | S · docs |
 | E15.4 | Demo | Demo scenario and seed | A scripted scenario with seeded users and a chosen replay speed, plus a rehearsal checklist. | E0.8 | S · docs |
 | E15.5 | Deliverable | Final document and video | The document with every required section, and the video storyboard and recording. | all Core | M · docs |
+| E15.6 | Deliverable | Extensions chapter | The final document's section on how the system could be extended: E9, E10, E11b, E14b and E16, each with what it adds, where it fits the architecture and what it would cost, written from the design-only tables below and their ADRs ([ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md)). | E15.1 | S · docs |
+
+### E13 Load test and metrics
+
+Core since [ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md), alongside Layers 3 to 5 like E15; every input is merged, so it can start now. Shows the capacity numbers hold, or shows where they don't. One folder per WP. Ingestion and tick-writer already serve `/metrics` (ingest counters, the tick-writer's consumer lag). Grafana and k6 run as unmodified images in a dev-only compose profile (ADR-019 point 4).
+
+| ID | Sub-epic | Work package | Done when | Needs | Size · type |
+|---|---|---|---|---|---|
+| E13.1 | Load | Symbol multiplication | In `market-data/ingestion/`: a load mode multiplies symbols to reach 100,000 ticks per second, with the output marked synthetic. | E2.3 | M · logic |
+| E13.2a | Metrics | Stream gateway metrics | In `identity-edge/stream-gateway/`: `/metrics` with open connections, events sent and slow-consumer drops. | E5.4, E5.6 | S · infra |
+| E13.2b | Metrics | Ledger metrics | In `trading/ledger/`: `/metrics` with order latency from request to fill as a histogram. | E6.5 | S · infra |
+| E13.2 | Metrics | Prometheus and Grafana | In `deploy/compose/`: a compose profile with Prometheus and Grafana shows ingest rate, consumer lag, stream connections and order latency on one dashboard. | E13.2a, E13.2b, E2.6, E3.2 | M · infra |
+| E13.3 | Load | SSE client swarm | In `tools/sse-swarm/`: a Go tool opens 5,000 SSE connections and reports delivery latency and memory use. | E5.4 | M · test ★ |
+| E13.4 | Load | REST load scripts | In `tools/load-rest/`: k6 scripts for market orders and bars, reporting p95. | E6.5, E4.4 | S · test |
+| E13.5 | Report | Capacity report | In `docs/`: a table of estimated against measured numbers, with the bottleneck named. | E13.1 to E13.4 | S · docs |
 
 ### E17 Administration
 
@@ -331,9 +346,9 @@ Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md). One folder pe
 | E17.5 | Ledger | Refuse disabled instruments | The ledger keeps a local copy of instrument status from the event and refuses new orders for a disabled one with `instrument-disabled`. Money path rules apply. | E17.4, E6.5 | M · logic |
 | E17.7 | Admin | Users and instruments screens | The user list with ban and unban, the instrument list with disable and enable, each visible only with its permission. | E17.2, E17.3, E17.4 | M · ui |
 
-## Extended epics
+## Design-only epics (formerly Extended)
 
-Start these only after Layer 5 is demoable, in this order: E9, E13, E16, E10, E11b, E14b. Every one is optional and removing it breaks nothing in Core.
+Not built ([ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md)). Their tables stay as the design, and E15.6 writes them up as the final document's extensions chapter. E13 moved to Core. If time ever remains after Layer 5, any of these can become a WP again with the owner's OK.
 
 ### E9 ML helper
 
@@ -347,18 +362,6 @@ Folder `services/ml/`, Python. Requirements FR-7. The class ML project is a sepa
 | E9.4 | Service | Forecast and anomaly endpoints | `GET /instruments/{symbol}/forecast` and `/anomalies?from=`. The forecast refreshes daily. | E9.1, E9.3 | M · logic |
 | E9.5 | Safety | Graceful degradation | In `services/market-data-api/`: 300 ms timeout and a circuit breaker, returning `available=false`. Trading and streaming are unaffected when ML is down. | E9.4, E4.2 | S · logic ★ |
 | E9.6 | Delivery | Anomaly push | In `services/stream-gateway/`: forwards `anomalies` to clients subscribed to that symbol. | E5.3, E9.3 | S · logic |
-
-### E13 Load test and metrics
-
-Folders `services/ingestion/`, `deploy/compose/`, `tools/`. Shows the capacity numbers hold, or shows where they don't.
-
-| ID | Sub-epic | Work package | Done when | Needs | Size · type |
-|---|---|---|---|---|---|
-| E13.1 | Load | Symbol multiplication | Ingestion's load mode multiplies symbols to reach 100,000 ticks per second, with the output marked synthetic. | E2.3 | M · logic |
-| E13.2 | Metrics | Prometheus and Grafana | Every service exposes metrics. A compose profile shows ingest rate, consumer lag, stream connections and order latency on one dashboard. | E2.6, E3.2, E5.3 | M · infra |
-| E13.3 | Load | SSE client swarm | A Go tool opens 5,000 SSE connections and reports delivery latency and memory use. | E5.4, E5.5 | M · test ★ |
-| E13.4 | Load | REST load scripts | k6 scripts for market orders and bars, reporting p95. | E6.5, E4.4 | S · test |
-| E13.5 | Report | Capacity report | A table of estimated against measured numbers, with the bottleneck named. | E13.1 to E13.4 | S · docs |
 
 ### E16 Hardening
 

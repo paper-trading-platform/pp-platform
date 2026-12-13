@@ -2,21 +2,22 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-13 (Fedora machine: Layer 3 complete; ADR-018, E2.7 and E5.6 merged; next E17.1)
+Updated: 2026-12-13 (Fedora machine: Layer 3 complete; ADR-018, E2.7 and E5.6 merged; ADR-019 scope change; next E17.1 and E13)
 
 - Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
-- Last verified: 2026-12-13: stream-gateway `make test` green on the E5.6 squash merge (`4b9a0c9`); on merged pp-market-data `main` (`ef1d7f2`) ingestion and tick-writer `make test lint` green and the E3.6 e2e passed (141.7 s); on merged pp-web `main` (`03ce2f1`) `ng test` 406 of 406; `make -C trading/ledger test lint` 362 of 362 and `dotnet format` clean on merged pp-trading `main` (`441aab5`, E8.3 and E8.4); `ng test` 332 of 332, lint and build clean on E11.7's branch (tree equal to pp-web `main` `46998ea`); before that, `make -C trading/ledger test lint` gave 243 of 243 on merged `main` (`fe78a3a`, 2026-12-08), then 284 of 284 on merged `main` after the E6.7 squash merge (`fb26597`, 2026-12-10), then 299 of 299 and `dotnet format` clean on merged `main` after the E8.1 squash merge (`afb1cd9`, 2026-12-10), then 314 of 314 and `dotnet format` clean on merged `main` after the E8.2 squash merge (`2e8dbe6`, 2026-12-10).
-- In flight: nothing.
-- Merged 2026-12-13: E8.3 (`5f6a334`), E8.4 (`441aab5`), E11.7 (pp-web `46998ea`), E11.9 (pp-web `03ce2f1`, **Layer 3 complete**), [ADR-018](decisions/ADR-018-admin-in-core.md) (admin is Core, epic E17, new cut order; `db607af`), E2.7 with its follow-ups E2.7a and E2.7b (pp-market-data `3e73a1f`, `ef1d7f2`; umbrella `7f72395`), [E5.6](../wp/E5.6.md) order event channel (pp-identity-edge `4b9a0c9`, owner's OK; `/readyz` 503 when the order channel is down, owner's choice).
-- Owner decisions 2026-12-08 for `docs/roadmap/urgent-fixes.md` (admin moves into Core; the file is still untracked):
-  - D1 is (a): market-data-api publishes instrument status on Kafka and the ledger keeps a local copy.
-  - D2 is as proposed: a ban does nothing in the ledger at first; `UserBanned` and an account freeze come after Layer 4.
-  - D3 is as proposed: UF-1 to UF-5 and the replay part of UF-8 come right after Layer 3; UF-6, UF-7 and the rest of UF-8 come with Layer 4.
-  - Write these into the file when UF-1 (ADR-018) starts.
+- Last verified: 2026-12-13, each on the merged `main`:
+  - stream-gateway `make test` green (`4b9a0c9`, E5.6);
+  - market-data ingestion and tick-writer `make test lint` green, E3.6 e2e passed in 141.7 s (`ef1d7f2`);
+  - pp-web `ng test` 406 of 406 (`03ce2f1`);
+  - `make -C trading/ledger test lint` 362 of 362, `dotnet format` clean (`441aab5`).
+  - All five repos clean and level with origin (`make status` after `git fetch`).
+- In flight: nothing. Branches `wp/*` and the `wp/*-base` tags are kept.
+- Merged 2026-12-13: E8.3, E8.4, E11.7, E11.9 (**Layer 3 complete**), [ADR-018](decisions/ADR-018-admin-in-core.md) (admin is Core as epic E17, new cut order), E2.7 with E2.7a and E2.7b, [E5.6](../wp/E5.6.md) (pp-identity-edge `4b9a0c9`; `/readyz` 503 when the order channel is down, the owner's choice).
+- [ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md) (2026-12-13, uncommitted): E13 load test is Core; E9, E10, E11b, E14b and E16 are design only, written up by the new E15.6; cut order E7, E14a, E13, then the Layer 4 half of E17.
+- Owner decisions D1 to D3 (2026-12-08) are recorded in ADR-018 and in `docs/roadmap/urgent-fixes.md`; D4 (double entry) is still open.
 - Half-done / uncommitted:
   - `docs/report/` (the Polish report-fix prompt and PlantUML diagrams) stays uncommitted: the owner's working material.
-  - `docs/roadmap/urgent-fixes.md` is not committed yet (see above).
-  - WP branches and the `wp/*-base` tags are kept.
+  - `docs/roadmap/urgent-fixes.md` stays untracked too (the owner's list; UF IDs map to E17 WPs in it).
 - Blocked / needs owner:
   - the E2a.10 real run (`make first-real STEP=check`, then `STEP=instruments`, in `market-data/dataset-prep/`);
   - hidden checks (E0.2, E0.3, E0.5, E0.8, E6.3, E6.6, E6.7, E7.1);
@@ -32,8 +33,11 @@ Updated: 2026-12-13 (Fedora machine: Layer 3 complete; ADR-018, E2.7 and E5.6 me
   - Linux with SELinux needs the `chcon` step in `deploy/compose/README.md`.
   - **On the Fedora machine the ledger needs .NET SDK 10.0.403 from `~/.dotnet`.** dnf's SDK is 10.0.108, which is too old. Run `export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH` before `make -C trading/ledger test`.
   - Build output in `trading/ledger/{src,tests}/*/{bin,obj}` was once owned by root; `chown` it back if `dotnet` says "access denied".
+  - On the Fedora machine the dashboard's tests were run in Docker (`node:26` image; the machine's own Node is 22): `docker run --rm -u $(id -u):$(id -g) -v "$PWD":/w:z -w /w node:26 npx ng test --watch=false` from `web/dashboard/`.
   - Two machines work in parallel: one folder on one machine at a time, and `make pull` before each WP.
 - Next step:
-  - The admin half of Layer 3 (ADR-018): E17.1 (the admin contract) first, then E17.2 (auth: ban and unban) and E17.3 (gateway routes), both critical, and E17.6 (the replay screen).
-  - Not run on this machine: `make -C deploy test-app` with the new ingestion image (E2.7a's check against the running stack).
-  - E6.6's review follow-ups still have no WP; the ROADMAP "Later" has the µs `filled_at` and CORS `Idempotent-Replayed` follow-ups.
+  - Write and build **E17.1** (the admin contract in `contracts/`: admin user list, ban and unban, instrument disable and enable, the instrument-status event; `users:manage` and `instruments:manage` issued). It is its own WP and blocks the rest.
+  - Then in parallel: E17.2 (auth: ban and unban) and E17.3 (gateway routes), both critical, and E17.6 (the replay screen in web).
+  - Can run in parallel now: the load test, E13 ([ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md), Core since 2026-12-13; every input merged). Start with E13.3 (SSE swarm, a new tools/sse-swarm/ folder) and E13.1 (load mode in ingestion); no specs yet.
+  - Not run on this machine: `make -C deploy test-app` with the new ingestion image (E2.7a's check against a running stack).
+  - No WP yet: E6.6's review follow-ups; the ROADMAP "Later" has µs `filled_at` and CORS `Idempotent-Replayed`.

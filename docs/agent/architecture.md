@@ -45,8 +45,8 @@ flowchart TB
 | identity-edge/gateway | pp-identity-edge | YARP routing, token and permission checks, CORS (E12, .NET). Skeleton only | `identity-edge/gateway/AGENTS.md` |
 | market-data/market-data-api | pp-market-data | Instruments, latest prices, bars, watchlists (E4, .NET). Skeleton only | `market-data/market-data-api/AGENTS.md` |
 | trading/ledger | pp-trading | Accounts, orders, fills, positions, outbox, portfolio (E6, E8, E16, .NET). Skeleton only | `trading/ledger/AGENTS.md` |
-| trading/leaderboard | pp-trading | Rankings (E10, .NET, Extended). Skeleton only | `trading/leaderboard/AGENTS.md` |
-| market-data/ml | pp-market-data | Volatility and anomaly helper (E9, Python, Extended). Skeleton only | `market-data/ml/AGENTS.md` |
+| trading/leaderboard | pp-trading | Rankings (E10, .NET, design only, ADR-019). Skeleton only | `trading/leaderboard/AGENTS.md` |
+| market-data/ml | pp-market-data | Volatility and anomaly helper (E9, Python, design only, ADR-019). Skeleton only | `market-data/ml/AGENTS.md` |
 | web/dashboard | pp-web | Angular UI (E11, E11b). Skeleton only | `web/dashboard/AGENTS.md` |
 | tools/e2e-smoke | pp-platform | End-to-end smoke test of the running platform (E0.8, Go). Skeleton only | `tools/e2e-smoke/AGENTS.md` |
 

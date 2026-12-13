@@ -10,7 +10,7 @@ Everything still undecided about deployment, CI/CD, operations, the team, data, 
 ## Deployment
 | Question | Why it matters | Default | Needed by | Status |
 |---|---|---|---|---|
-| Is GCP used at all? | cost, time and the cut order | documented: not used; an optional Extended step with a budget alert, and no public URL ([product](product.md)) | E14b, after Layer 5 | open |
+| Is GCP used at all? | cost, time and the cut order | documented: not used; an optional Extended step with a budget alert, and no public URL ([product](product.md)) | E14b, after Layer 5 | decided 2026-12-13 ([ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)): not used; E14b is design only |
 | Which managed services, given TimescaleDB on GCP? | a managed Postgres may not offer the TimescaleDB extension | proposed: run the same containers on GKE, no managed data services | E14b.2 | open |
 | Who holds the GCP billing account? | someone must own the budget alert and the teardown | proposed: the owner | E14b.1 | open |
 

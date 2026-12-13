@@ -48,7 +48,7 @@ flowchart LR
 - Reads `AGENTS.md` and `docs/CONSTITUTION.md` first, then works one WP in one folder.
 
 ## Platforms and access
-Local only: a docker-compose stack on each developer's machine (Layer 0 to 4), then a local kind cluster (Layer 5). An optional GCP deployment (E14b) is Extended scope. There is no public URL.
+Local only: a docker-compose stack on each developer's machine (Layer 0 to 4), then a local kind cluster (Layer 5). A GCP deployment (E14b) is design only: described in the final document, not built ([ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md)). There is no public URL.
 
 ## Success
 - Layer 3: the end-to-end script (E0.8) registers a user, starts a replay, places a market order and checks the portfolio, and it passes on `make up`.

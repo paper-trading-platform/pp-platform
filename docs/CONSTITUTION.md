@@ -63,7 +63,7 @@ The stopping rules in §5 hold in both modes. Optional per-person tools that cha
 
 **Lanes.** The agent-kit lanes still apply inside a WP. A tiny fix needs no spec. A bug gets a regression test that fails before the fix. A WP in a critical area never takes the tiny lane.
 
-**Cut order when time runs short** ([ADR-018](agent/decisions/ADR-018-admin-in-core.md)): E7 (fall back to E7.F), then E14a, then the Layer 4 half of administration (E17.4, E17.5, E17.7), then the Extended epics. Never cut: E15, the money path (E6.3 to E6.5, E6.12), the Layer 3 half of administration (E17.1 to E17.3, E2.7, E17.6), or a runnable `main`.
+**Cut order when time runs short** ([ADR-018](agent/decisions/ADR-018-admin-in-core.md), [ADR-019](agent/decisions/ADR-019-load-test-in-core-extended-on-paper.md)): E7 (fall back to E7.F), then E14a, then the load test (E13), then the Layer 4 half of administration (E17.4, E17.5, E17.7). The other Extended epics are design only and are not built. Never cut: E15 (with the extensions chapter, E15.6), the money path (E6.3 to E6.5, E6.12), the Layer 3 half of administration (E17.1 to E17.3, E2.7, E17.6), or a runnable `main`.
 
 ## 5. How agents work here
 
