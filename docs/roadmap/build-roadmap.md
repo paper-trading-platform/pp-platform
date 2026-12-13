@@ -329,7 +329,7 @@ Core since [ADR-019](../agent/decisions/ADR-019-load-test-in-core-extended-on-pa
 | E13.2 | Metrics | Prometheus and Grafana | In `deploy/compose/`: a compose profile with Prometheus and Grafana shows ingest rate, consumer lag, stream connections and order latency on one dashboard. | E13.2a, E13.2b, E2.6, E3.2 | M · infra |
 | E13.3 | Load | SSE client swarm | In `tools/sse-swarm/`: a Go tool opens 5,000 SSE connections and reports delivery latency and memory use. | E5.4 | M · test ★ |
 | E13.4 | Load | REST load scripts | In `tools/load-rest/`: k6 scripts for market orders and bars, reporting p95. | E6.5, E4.4 | S · test |
-| E13.5 | Report | Capacity report | In `docs/`: a table of estimated against measured numbers, with the bottleneck named. | E13.1 to E13.4 | S · docs |
+| E13.5 | Report | Capacity report | In `docs/`: a table of estimated against measured numbers, with the bottleneck named. Rates come from `ingestion_ticks_published_total` (acknowledged), never "published minus synthetic" (E13.1's synthetic counter counts at queueing). | E13.1 to E13.4 | S · docs |
 
 ### E17 Administration
 
@@ -343,7 +343,8 @@ Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md). One folder pe
 | E2.7 | Control | Ingestion's own check | (in E2 above) | E2.5, E1.4 | S · security |
 | E17.6 | Admin | Replay control screen | Start, pause, resume, stop and speed from the UI, visible only with `replay:control` (was E11b.1). | E2.5, E11.4 | S · ui |
 | E17.4 | Market data | Instrument disable and enable | In market-data-api: an `instruments:manage` endpoint changes the status and publishes the change (ADR-018 D1). | E17.1 | M · logic |
-| E17.5 | Ledger | Refuse disabled instruments | The ledger keeps a local copy of instrument status from the event and refuses new orders for a disabled one with `instrument-disabled`. Money path rules apply. | E17.4, E6.5 | M · logic |
+| E17.1a | Deploy | Compacted instrument-status topic | In `deploy/compose/`: the topic script applies `cleanup.policy=compact` from `topics.yaml`'s `cleanup:` field, and its verify mode checks it (follow-up of E17.1's review). | E17.1 | S · infra |
+| E17.5 | Ledger | Refuse disabled instruments | The ledger keeps a local copy of instrument status from the event and refuses new orders for a disabled one with `instrument-disabled`; it is not ready until it has caught up to the topic's end (contracts `events/VERSIONING.md`). Money path rules apply. | E17.4, E17.1a, E6.5 | M · logic |
 | E17.7 | Admin | Users and instruments screens | The user list with ban and unban, the instrument list with disable and enable, each visible only with its permission. | E17.2, E17.3, E17.4 | M · ui |
 
 ## Design-only epics (formerly Extended)

@@ -41,5 +41,10 @@ No auth code exists yet (E1 hasn't started), so the model costs almost nothing t
 - E1.3 and E1.4 issue `perms`; E12.2 enforces permissions per route; E2.5, E6.5, E6.8 and E6.9 check them in the service too.
 - Revoking a permission takes effect within one access-token lifetime (15 minutes). That's acceptable for a paper-trading platform; a later "ban" can also revoke the refresh tokens.
 
+## Amendment (2026-12-13, E17.1, [ADR-018](ADR-018-admin-in-core.md))
+- **Point 3:** `users:manage` and `instruments:manage` are no longer reserved. They are issued to the `admin` role since contracts/v0.6.0 (E17.1); auth starts issuing them in E17.2.
+- **Point 5, narrowed for one permission:** `users:manage` lets its holder see other users' **identity fields** (id, email, roles, status, created and banned times) through the admin user API, because finding a user to ban needs them. It still grants no access to another user's trading data (account, orders, positions, fills), and nothing else changes: every other permission, `admin` included, sees only its own user's data. The contract pins the fields (`AdminUser`, rule 8 of `contracts/openapi/check.mjs`).
+- **A ban is checked live for admin calls:** auth refuses every `users:manage` operation when the caller's own status is not `active`, read from its user table on each request, so a banned admin's unexpired token cannot undo the ban.
+
 ## Revisit if
 Permissions need to differ per resource (for example "manage only this instrument"), or there are more than about ten of them. Then consider scoped grants or a policy engine.
