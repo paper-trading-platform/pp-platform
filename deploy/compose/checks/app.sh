@@ -82,9 +82,15 @@ dups=$(psql_ticks "SELECT count(*) - count(DISTINCT (symbol, ts, seq)) FROM tick
 [ "$dups" = 0 ] || fail "$dups duplicated ticks"
 rows=$(psql_ticks "SELECT count(*) FROM ticks WHERE symbol IN ($(printf '%s\n' "$symbols" | sed "s/.*/'&'/" | paste -sd, -))")
 [ "$rows" -le "$total" ] || fail "the table has $rows ticks of the demo symbols, the dataset only has $total"
-status=$(compose exec -T ingestion wget -qO- http://127.0.0.1:8081/status 2>/dev/null | tr -d '\r' || true)
-case "$status" in
-  *'"stopped"'*) [ "$rows" -eq "$total" ] || fail "the replay finished but the table has $rows of $total ticks" ;;
+# the replay state from ingestion's ops endpoint (open by design, E2.6); the control API needs an admin token since E2.7.
+# A state that cannot be read fails the check: a silently skipped "finished, so every row is stored" proves nothing.
+health=$(compose exec -T ingestion wget -qO- http://127.0.0.1:9101/healthz 2>/dev/null | tr -d '\r') || fail "cannot read ingestion's /healthz on :9101"
+case "$health" in
+  *'"replay":{"state":"'*) ;;
+  *) fail "ingestion's /healthz has no replay state: $health" ;;
+esac
+case "$health" in
+  *'"state":"stopped"'*) [ "$rows" -eq "$total" ] || fail "the replay finished but the table has $rows of $total ticks" ;;
 esac
 ok "no duplicate ticks; $rows of $total rows of the dataset stored so far"
 

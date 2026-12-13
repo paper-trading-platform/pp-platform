@@ -10,7 +10,7 @@
 #
 # Start order is by health and completion, never by sleeping. Build contexts are the domain repos cloned inside this folder's
 # parent (`make clone` in the umbrella first). Secrets come from compose/.env only; this file has names, never values.
-# The replay's control API (ingestion :8081) is not published on a host port: it has no authentication in Layer 1.
+# The replay's control API (ingestion :8081) is not published on a host port; since E2.7 it also checks the admin token itself.
 
 # The `edge` network (E0.19): auth, the gateway and the dashboard. Auth trusts X-Forwarded-For only from this subnet (AUTH_TRUSTED_PROXIES),
 # and is reached over it by the alias `auth-edge`, so the address it sees is always an edge address.

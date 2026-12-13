@@ -44,8 +44,9 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 - **Demo data:** `make -C deploy demo-data` (run by `up-app`) writes `data/datasets/demo-synth` (3 symbols, 1 UTC day, seed 7) with
   the generator of E2a.5 and its `instruments.json` (E2a.7), unless it exists. It needs `uv`. `data/` is gitignored.
 - **Host ports:** only `market-data-api` (`MARKET_DATA_API_PORT`, 8080) and the dashboard (`DASHBOARD_PORT`, 8088). The replay's
-  control API (ingestion :8081) has no authentication in Layer 1 and is not published; reach it from inside the network
-  (`docker compose ... exec ingestion wget -qO- http://127.0.0.1:8081/status`).
+  control API (ingestion :8081) is not published and needs an admin token with `replay:control` since E2.7: use it through the
+  gateway (`/api/admin/replay/*`). The replay state without a token is on the ops port
+  (`docker compose ... exec ingestion wget -qO- http://127.0.0.1:9101/healthz`).
 - **Another dataset:** set `REPLAY_DATASET` (and `REPLAY_SPEED`, 1 to 100) in `compose/.env`, for example `binance-2025-11_2026-10`
   from the first real run, make sure its folder has an `instruments.json` (`make first-real STEP=instruments` in
   `market-data/dataset-prep`), and run `make -C deploy up-app` again. A replay is pushed through the same pipeline: ticks are
