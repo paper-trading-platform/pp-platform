@@ -86,11 +86,13 @@ Six layers, each ending in something you can run. The longest dependency chain r
 | 0 | Foundations | Repo, contracts, dev stack, CI | E0 |
 | 1 | Market viewer | Replayed prices on a chart, no login | E2a, E2, E3, E4, E11.1 to E11.3 |
 | 2 | Live and personal | Register, log in, live watchlist | E1, E12, E5, E4.5, E11.4 to E11.6 |
-| **3** | **Paper trading** | **First complete app: market orders** | **E6.1 to E6.7, E8, E11.7, E11.9** |
-| 4 | Limit orders | Limit orders filled by the order engine | E6.8 to E6.12, E7, E11.8 |
+| **3** | **Paper trading** | **First complete app: market orders** | **E6.1 to E6.7, E8, E11.7, E11.9**; right after it, admin: E17.1 to E17.3, E2.7, E17.6 ([ADR-018](../agent/decisions/ADR-018-admin-in-core.md)) |
+| 4 | Limit orders | Limit orders filled by the order engine | E6.8 to E6.12, E7, E11.8; admin: E17.4, E17.5, E17.7 |
 | 5 | Local Kubernetes | Whole app on a local cluster (kind) | E14a |
 
 Alongside from Layer 3: E15 docs and demo, never cut. After Layer 5, if time remains: E9, E13, E16, E10, E11b, E14b.
+
+Administration (E17) is Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md) (2026-12-13).
 
 Layer 3 is the first complete app, so stopping there still leaves a working product.
 
@@ -100,7 +102,7 @@ Layer 3 is the first complete app, so stopping there still leaves a working prod
 - **After E0.1:** E0.2, E0.3 and E0.5 run in parallel. E0.4 follows E0.3, and E0.8 follows E0.4 and E0.5.
 - **Layer 1 has four lanes** that only meet at the integration test E3.6: data prep (E2a), ingestion (E2), the pipeline (E3), and the API with the chart (E4, E11).
 - **Longest chain**, which sets how early limit orders can finish: E0.3, E0.4, E3.2, E3.4, E6.5, E6.8, E6.10, E7.3, E7.5. E6.5 can start earlier against a Redis you seed by hand.
-- **Cut order if time runs short:** E7 (fall back to E7.F), then E14a, then the Extended epics. Never E15, the money path (E6.3 to E6.5, E6.12) or a runnable main branch.
+- **Cut order if time runs short** ([ADR-018](../agent/decisions/ADR-018-admin-in-core.md)): E7 (fall back to E7.F), then E14a, then the Layer 4 half of E17 (E17.4, E17.5, E17.7), then the Extended epics. Never E15, the money path (E6.3 to E6.5, E6.12), the Layer 3 half of E17 (E17.1 to E17.3, E2.7, E17.6) or a runnable main branch.
 
 ## Layers 0 and 1: foundations, data and the price pipeline
 
@@ -159,7 +161,7 @@ Folder `services/ingestion/`, Go, Layer 1. Requirements FR-8.
 | E2.4 | Publishing | Validation and DLQ | An invalid tick goes to `ticks.dlq` with a reason and valid ticks carry on. Counts are exposed. | E2.3 | S · logic |
 | E2.5 | Control | Replay control API | Start, pause, resume, stop and set speed. The state machine rejects illegal transitions. Admin only, enforced by the gateway. | E2.2 | S · logic |
 | E2.6 | Ops | Health and metrics | `/healthz`, ticks per second, producer queue depth, current replay position. | E2.2 | S · infra |
-| E2.7 | Control | In-service permission check (Layer 2) | Ingestion verifies the JWT with auth's keys and requires `replay:control` on the control API (ADR-016 defense in depth). Added in Layer 1 planning, because E2.5 ships without auth. | E2.5, E1.4 | S · security |
+| E2.7 | Control | In-service permission check (E17's Layer 3 half, ADR-018) | Ingestion verifies the JWT with auth's keys and requires `replay:control` on the control API (ADR-016 defense in depth). Added in Layer 1 planning, because E2.5 ships without auth. | E2.5, E1.4 | S · security |
 
 ### E3 Tick pipeline
 
@@ -314,6 +316,21 @@ Folder `docs/`, Core, working from Layer 3 onward. Never cut: these are the grad
 | E15.4 | Demo | Demo scenario and seed | A scripted scenario with seeded users and a chosen replay speed, plus a rehearsal checklist. | E0.8 | S · docs |
 | E15.5 | Deliverable | Final document and video | The document with every required section, and the video storyboard and recording. | all Core | M · docs |
 
+### E17 Administration
+
+Core since [ADR-018](../agent/decisions/ADR-018-admin-in-core.md). One folder per WP; contract first. The first five come right after Layer 3, the last three with Layer 4.
+
+| ID | Sub-epic | Work package | Done when | Needs | Size · type |
+|---|---|---|---|---|---|
+| E17.1 | Contracts | Admin API | OpenAPI for the admin user list, ban and unban, and instrument disable and enable; `users:manage` and `instruments:manage` become issued permissions; an instrument-status event schema (ADR-018 D1). Lint and the contract checks pass. | ADR-018 | M · spec |
+| E17.2 | Auth | Ban and unban | In `identity-edge/auth/`: `admin` gets `users:manage`; a ban sets `status = banned` and revokes every refresh-token family of the user; unban sets `active`; an admin user list, cursor-paginated. An admin cannot ban themselves. | E17.1 | M · security |
+| E17.3 | Gateway | Admin routes | Routes and per-route permissions for the new admin operations; negative tests for trader tokens. | E17.1 | S · security |
+| E2.7 | Control | Ingestion's own check | (in E2 above) | E2.5, E1.4 | S · security |
+| E17.6 | Admin | Replay control screen | Start, pause, resume, stop and speed from the UI, visible only with `replay:control` (was E11b.1). | E2.5, E11.4 | S · ui |
+| E17.4 | Market data | Instrument disable and enable | In market-data-api: an `instruments:manage` endpoint changes the status and publishes the change (ADR-018 D1). | E17.1 | M · logic |
+| E17.5 | Ledger | Refuse disabled instruments | The ledger keeps a local copy of instrument status from the event and refuses new orders for a disabled one with `instrument-disabled`. Money path rules apply. | E17.4, E6.5 | M · logic |
+| E17.7 | Admin | Users and instruments screens | The user list with ban and unban, the instrument list with disable and enable, each visible only with its permission. | E17.2, E17.3, E17.4 | M · ui |
+
 ## Extended epics
 
 Start these only after Layer 5 is demoable, in this order: E9, E13, E16, E10, E11b, E14b. Every one is optional and removing it breaks nothing in Core.
@@ -370,7 +387,7 @@ Folder `web/dashboard/`.
 
 | ID | Sub-epic | Work package | Done when | Needs | Size · type |
 |---|---|---|---|---|---|
-| E11b.1 | Admin | Replay control screen | Start, pause, resume, stop and speed from the UI, visible only to admins. | E2.5, E11.4 | S · ui |
+| E11b.1 | Admin | Replay control screen | Moved to Core as E17.6 ([ADR-018](../agent/decisions/ADR-018-admin-in-core.md)). | | |
 | E11b.2 | Insight | Anomaly and forecast panel | Shows flags and forecasts with the text "informational only, not financial advice" next to each. | E9.4, E9.6 | S · ui |
 | E11b.3 | Ranking | Leaderboard page | Weekly, monthly and all-time tabs and the caller's rank. | E10.5 | S · ui |
 
@@ -391,9 +408,9 @@ The backlog is documented in the design but not planned. Any of these can become
 
 | Item | Requirement |
 |---|---|
-| Ban and unban users, freezing the account | 1.6 |
+| Ban and unban users: moved to Core as E17.2 (ADR-018); freezing the account comes after Layer 4 | 1.6 |
 | Rate limit on login and register | 1.8 |
-| Disable and enable an instrument | 2.4 |
+| Disable and enable an instrument: moved to Core as E17.4, E17.5 (ADR-018) | 2.4 |
 | Graceful drain on deploy | 3.11 |
 | Internal query for recent raw ticks | 4.7 |
 | Replay checkpoint across restarts | 8.4 |
