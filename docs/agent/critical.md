@@ -7,7 +7,7 @@ Changes that touch an area below follow its extra rules, on top of the normal fl
 - Where: `trading/ledger/` (E6, E8, E16, E7.F); the money types (E6.3)
 - Why it's critical: money. Cash, reservations, fills and positions must never be wrong, duplicated or negative.
 - Blast radius: every account's balance and P&L, and the trust in every demo and in the graded result.
-- Invariants: money is in fixed-scale integers that always round against the trader ([ADR-010](decisions/ADR-010-money-representation.md)); cash never goes below zero; at most one fill per order; a sell never exceeds owned shares; cash equals the sum of ledger entries; no float anywhere. They move into a feature doc as E6 lands.
+- Invariants: money is in fixed-scale integers that always round against the trader ([ADR-010](decisions/ADR-010-money-representation.md)); cash never goes below zero; at most one fill per order; a sell never exceeds owned shares; cash equals the sum of ledger entries; no float anywhere; **every outbox row of an account takes its id (`nextval`) while holding that account's row lock**, so one account's `sequence` values commit in id order (E6.5 does; the stream gateway's per-connection de-duplication relies on it, E5.6; E6.8 to E6.10 must keep it). They move into a feature doc as E6 lands.
 - Extra rules for changes:
   - never the tiny lane: always a WP spec with its pitfalls filled in;
   - test first; the break-it check is mandatory for the guarding tests;
