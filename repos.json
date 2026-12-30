@@ -5,7 +5,8 @@
     "components": [
       "contracts",
       "deploy",
-      "tools/e2e-smoke"
+      "tools/e2e-smoke",
+      "tools/sse-swarm"
     ]
   },
   "repos": [
