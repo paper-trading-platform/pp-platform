@@ -27,7 +27,7 @@ The empty database and its login are created by the dev stack (`deploy/compose/i
 ### auth
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | one row per person | `id` (uuid, also the account id in the ledger, [ADR-012](../agent/decisions/ADR-012-contract-conventions.md)), `email` (unique ignoring case), `password_hash` (argon2id only, by a CHECK), `status` (`active`, `banned`) |
+| `users` | one row per person | `id` (uuid, also the account id in the ledger, [ADR-012](../agent/decisions/ADR-012-contract-conventions.md)), `email` (unique ignoring case), `password_hash` (argon2id only, by a CHECK), `status` (`active`, `banned`), `banned_at` (set exactly when banned, by the CHECK `ck_users_banned_at_matches_status`; E17.2) |
 | `user_roles` | roles of a user | PK (`user_id`, `role`), role is `trader` or `admin` ([ADR-016](../agent/decisions/ADR-016-roles-mapped-to-permissions.md)) |
 | `refresh_tokens` | rotating refresh tokens | `token_hash` (SHA-256, unique, the token itself is never stored), `family_id` (all tokens of one login), `consumed_at`, `revoked_at`, `replaced_by` |
 
@@ -48,6 +48,8 @@ Money columns are `bigint` in fixed scales ([ADR-010](../agent/decisions/ADR-010
 | Table | Purpose | Key columns |
 |---|---|---|
 | `instruments` | the tradable symbols, upserted from `instruments.json` | `symbol` (PK, CHECK `^[A-Z0-9]{2,20}$`), `name`, `exchange`, `currency` (`USD`), `tick_size` (`bigint`, scale 8, greater than 0), `status` (`active`, `disabled`), `synthetic` |
+| `watchlists` | a user's named lists (E4.5) | `id`, `user_id` (no FK: users live in the auth database), `name` (CHECK: not blank, at most 64 characters), index `(user_id, created_at)` |
+| `watchlist_symbols` | the symbols of a list, in order | PK `(watchlist_id, position)` (position 0 to 49 by a CHECK), `symbol` (FK to `instruments`, RESTRICT), unique `(watchlist_id, symbol)`; deleting a list cascades |
 
 ### ticks (TimescaleDB)
 | Object | Purpose |

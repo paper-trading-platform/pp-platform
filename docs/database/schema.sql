@@ -71,6 +71,14 @@ CREATE UNIQUE INDEX ux_refresh_tokens_hash ON refresh_tokens (token_hash);
 
 CREATE UNIQUE INDEX ux_users_email_lower ON users (lower(email));
 
+
+
+ALTER TABLE users ADD banned_at timestamp with time zone;
+
+UPDATE users SET banned_at = updated_at WHERE status = 'banned' AND banned_at IS NULL;
+
+ALTER TABLE users ADD CONSTRAINT ck_users_banned_at_matches_status CHECK ((status = 'banned') = (banned_at IS NOT NULL));
+
 -- ============================================================================
 -- LEDGER (trading/ledger): the money path
 -- ============================================================================
@@ -297,6 +305,34 @@ CREATE INDEX ix_instruments_symbol_trgm ON instruments USING gin (symbol gin_trg
 CREATE INDEX ix_instruments_name_trgm ON instruments USING gin (lower(name) gin_trgm_ops);
 
 CREATE INDEX ix_instruments_symbol_prefix ON instruments (symbol text_pattern_ops);
+
+
+
+CREATE TABLE watchlists (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_watchlists" PRIMARY KEY (id),
+    CONSTRAINT ck_watchlists_name CHECK (btrim(name) <> '' AND char_length(name) <= 64)
+);
+
+CREATE TABLE watchlist_symbols (
+    watchlist_id uuid NOT NULL,
+    position integer NOT NULL,
+    symbol text NOT NULL,
+    CONSTRAINT "PK_watchlist_symbols" PRIMARY KEY (watchlist_id, position),
+    CONSTRAINT ck_watchlist_symbols_position CHECK (position >= 0 AND position < 50),
+    CONSTRAINT "FK_watchlist_symbols_instruments_symbol" FOREIGN KEY (symbol) REFERENCES instruments (symbol) ON DELETE RESTRICT,
+    CONSTRAINT "FK_watchlist_symbols_watchlists_watchlist_id" FOREIGN KEY (watchlist_id) REFERENCES watchlists (id) ON DELETE CASCADE
+);
+
+CREATE INDEX "IX_watchlist_symbols_symbol" ON watchlist_symbols (symbol);
+
+CREATE UNIQUE INDEX ux_watchlist_symbols_symbol ON watchlist_symbols (watchlist_id, symbol);
+
+CREATE INDEX ix_watchlists_user_created ON watchlists (user_id, created_at);
 
 -- ============================================================================
 -- TICKS (market-data/tick-writer): TimescaleDB hypertable, bars as continuous aggregates
