@@ -2,17 +2,18 @@
 <!-- agent-kit 1.7: template CURRENT_STATE -->
 
 <!-- The handoff note between sessions. Written by /handoff from what actually happened (commands run, outputs seen), read and re-verified by /resume. Keep it to about 10 lines; it is a snapshot, not a log. "Running" and every other claim about a live system must come from a check run in the session that writes it (say which: "checked via <command>, <date>"). If you didn't check, keep the previous line or write "unverified". Never infer a live setting from code or config defaults. -->
-Updated: 2026-12-30 (Fedora machine: fourth round merged: E17.6, E13.3, E17.2 and the NuGet advisory fix; next E17.3, E13.2b, E13.4)
+Updated: 2026-12-31 (Fedora machine: fifth round: E13.4 and E13.2b merged; E17.3 waits for the owner's OK)
 
 - Running: the compose stack on the Fedora machine (`gateway`, `dashboard`, `market-data-api`, `auth`, `stream-gateway` healthy; `ingestion` and `tick-writer` **unhealthy**, not looked into; checked via `docker ps`, 2026-12-08). Not started this session.
-- Last verified: 2026-12-30: pp-identity-edge `839c8c4` (E17.2 after `3806ba8`, the advisory fix) auth `make test` 273 passed and gateway 235 passed with the NuGet audit on, both lint clean; pp-web `ea173b5` `ng test` 471 passed, lint and build clean (E17.6); umbrella `tools/sse-swarm` `make test lint` green (E13.3); pp-market-data `4f7290f` market-data-api 195 passed (YamlDotNet fix); `wp/E17.2-ban` auth 273 passed with `NuGetAudit=false`; `chore/nuget-advisories` auth 237 and gateway 235 passed. Earlier, 2026-12-13, each on the merged `main`:
+- Last verified: 2026-12-31: pp-trading `3116239` ledger `make test` 402 passed and lint clean with the audit on (E13.2b, after `5a93acd`, the YamlDotNet fix); umbrella `tools/load-rest` `make lint test` ok (E13.4); `wp/E17.3-admin-routes` gateway 315 passed, lint exit 0. Earlier, 2026-12-30: pp-identity-edge `839c8c4` (E17.2 after `3806ba8`, the advisory fix) auth `make test` 273 passed and gateway 235 passed with the NuGet audit on, both lint clean; pp-web `ea173b5` `ng test` 471 passed, lint and build clean (E17.6); umbrella `tools/sse-swarm` `make test lint` green (E13.3); pp-market-data `4f7290f` market-data-api 195 passed (YamlDotNet fix); `wp/E17.2-ban` auth 273 passed with `NuGetAudit=false`; `chore/nuget-advisories` auth 237 and gateway 235 passed. Earlier, 2026-12-13, each on the merged `main`:
   - contracts `make test` green, 8 APIs (`16e28a5`, E17.1); ingestion `make test lint` green (`114a36b`, E13.1); stream-gateway `make test lint` green (`69510ac`, E13.2a);
   - stream-gateway `make test` green (`4b9a0c9`, E5.6);
   - market-data ingestion and tick-writer `make test lint` green, E3.6 e2e passed in 141.7 s (`ef1d7f2`);
   - pp-web `ng test` 406 of 406 (`03ce2f1`);
   - `make -C trading/ledger test lint` 362 of 362, `dotnet format` clean (`441aab5`).
   - All five repos clean and level with origin (`make status` after `git fetch`).
-- In flight: nothing. All five repos on `main`.
+- In flight: **[E17.3](../wp/E17.3.md)** (pp-identity-edge `wp/E17.3-admin-routes`, head `eaf490f`, reviewed and fixed; 315 tests green) waits for your OK (critical).
+- Merged 2026-12-31: [E13.4](../wp/E13.4.md) (umbrella `08064dd`, registered `0e1273c`), the ledger's YamlDotNet fix (pp-trading `5a93acd`), [E13.2b](../wp/E13.2b.md) (pp-trading `3116239`).
 - Merged 2026-12-30: [E17.6](../wp/E17.6.md) (pp-web `ea173b5`), [E13.3](../wp/E13.3.md) (umbrella `82f2331`), the NuGet advisory fix (pp-identity-edge `3806ba8`, pp-market-data `4f7290f`), [E17.2](../wp/E17.2.md) (pp-identity-edge `839c8c4`, owner's OK).
 - Merged 2026-12-13: E8.3, E8.4, E11.7, E11.9 (**Layer 3 complete**), [ADR-018](decisions/ADR-018-admin-in-core.md) (admin is Core as epic E17, new cut order), E2.7 with E2.7a and E2.7b, [E5.6](../wp/E5.6.md) (pp-identity-edge `4b9a0c9`; `/readyz` 503 when the order channel is down, the owner's choice)., and in the third round [E17.1](../wp/E17.1.md) (umbrella `16e28a5`, tag contracts v0.6.0), [E13.1](../wp/E13.1.md) (pp-market-data `114a36b`), [E13.2a](../wp/E13.2a.md) (pp-identity-edge `69510ac`); ADR-016 amended for `users:manage`.
 - [ADR-019](decisions/ADR-019-load-test-in-core-extended-on-paper.md) (2026-12-13): E13 load test is Core; E9, E10, E11b, E14b and E16 are design only, written up by the new E15.6; cut order E7, E14a, E13, then the Layer 4 half of E17.
@@ -38,8 +39,10 @@ Updated: 2026-12-30 (Fedora machine: fourth round merged: E17.6, E13.3, E17.2 an
   - On the Fedora machine the dashboard's tests were run in Docker (`node:26` image; the machine's own Node is 22): `docker run --rm -u $(id -u):$(id -g) -v "$PWD":/w:z -w /w node:26 npx ng test --watch=false` from `web/dashboard/`.
   - Two machines work in parallel: one folder on one machine at a time, and `make pull` before each WP.
 - Next step:
-  - Admin: E17.3 (gateway routes for `/api/admin/users` and `/api/admin/instruments`, critical), then E17.4, E17.1a, E17.5, E17.7 with Layer 4.
-  - Load test: E13.2b (ledger metrics), E13.4 (REST load scripts), then E13.2 (Prometheus and Grafana; `METRICS_LISTEN_ADDR=0.0.0.0:9103` for the stream gateway) and E13.5 (rerun the swarm with the ramp/hold split).
-  - Gotcha seen 2026-12-30: build output of `market-data-api` was owned by root again; fixed with `docker run --rm -v "$PWD":/w:z alpine chown -R $(id -u):$(id -g) /w/...` (no sudo needed).
-  - Not run on this machine: `make -C deploy test-app` with the new ingestion image.
+  - With your OK: merge E17.3 (pp-identity-edge).
+  - A ledger image and compose service (no WP yet; part of E14a.2 or its own): without it the orders load script (E13.4) and the ledger metrics (E13.2b) cannot be measured on the dev stack.
+  - Then E13.2 (Prometheus and Grafana; scrape ingestion 9101, tick-writer 9102, stream gateway 9103, ledger 9104) and E13.5 (the capacity report: rerun the swarm with the ramp/hold split, run both k6 scripts).
+  - Admin with Layer 4: E17.4 (market-data-api serves `/admin/instruments/{symbol}/disable|enable`), E17.1a, E17.5, E17.7.
+  - Running on this machine (checked via `docker ps`, 2026-12-31): the compose stack from 2026-11-29, back up after a reboot; ingestion and tick-writer unhealthy (old images, before E2.7). Nothing here started or touched it.
+  - Gotchas seen: .NET build output owned by root again (fix: `docker run --rm -v "$PWD":/w:z alpine chown -R $(id -u):$(id -g) /w/...`); with two .NET suites at once the inotify limit (128) is reached; set `DOTNET_USE_POLLING_FILE_WATCHER=1`.
   - No WP yet: E6.6's review follow-ups; the ROADMAP "Later" has µs `filled_at` and CORS `Idempotent-Replayed`.
