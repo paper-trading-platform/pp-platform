@@ -8,6 +8,7 @@ GitHub Actions for the umbrella repo (E0.6). Each domain repo gets its own workf
 | `ci-deploy.yml` | the same, for `deploy/` | copy `deploy/compose/.env.example` to `deploy/compose/.env`, then `make -C deploy up`, `make -C deploy lint test`, and `make -C deploy down` |
 | `ci-e2e-smoke.yml` | the same, for `tools/e2e-smoke/` | `make -C tools/e2e-smoke lint test` |
 | `ci-sse-swarm.yml` | the same, for `tools/sse-swarm/` | `make -C tools/sse-swarm lint test` |
+| `ci-load-rest.yml` | the same, for `tools/load-rest/` | `make -C tools/load-rest lint test` (k6 and node as pinned images, needs Docker) |
 | `ci-docs.yml` | every pull request and every push to `main` | `make docs`. Links into the domain repos are written as `repo-name:path`, because CI can see only this repo (the domain repos are private) |
 | `ci-secrets.yml` | every pull request and every push to `main` | [gitleaks](https://github.com/gitleaks/gitleaks) `v8.30.1` (MIT) on the commits in that pull request or push |
 

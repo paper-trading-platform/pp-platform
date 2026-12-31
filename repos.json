@@ -6,7 +6,8 @@
       "contracts",
       "deploy",
       "tools/e2e-smoke",
-      "tools/sse-swarm"
+      "tools/sse-swarm",
+      "tools/load-rest"
     ]
   },
   "repos": [

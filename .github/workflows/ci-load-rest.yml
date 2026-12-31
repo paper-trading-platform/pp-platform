@@ -1,0 +1,24 @@
+# umbrella component: tools/load-rest
+name: load-rest
+
+on:
+  pull_request:
+    paths:
+      - 'tools/load-rest/**'
+      - '.github/workflows/ci-load-rest.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/load-rest/**'
+      - '.github/workflows/ci-load-rest.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: lint and test (k6 and node run as pinned container images; the runner has Docker)
+        run: make -C tools/load-rest lint test
