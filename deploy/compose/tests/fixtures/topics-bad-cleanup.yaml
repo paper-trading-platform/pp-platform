@@ -1,0 +1,9 @@
+# Fixture: a `cleanup:` value that is neither delete nor compact must fail, naming the topic.
+topics:
+  - name: snappy-topic
+    key: symbol
+    partitions: 1
+    cleanup: snappy
+    retention: 1d
+    producer: test
+    consumers: [test]

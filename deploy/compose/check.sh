@@ -2,7 +2,7 @@
 # Acceptance check for the running dev stack (E0.4): one OK line per check, stops at the first failure.
 #
 # This file is only the checklist. Details live next to what they check:
-#   init/kafka-topics.sh verify     topics, partitions, retention (reads contracts/events/topics.yaml)
+#   init/kafka-topics.sh verify     topics, partitions, retention, cleanup policy (reads contracts/events/topics.yaml)
 #   init/seaweedfs-bucket.sh verify bucket
 #   checks/timescale.sql            databases and reader role
 set -eu

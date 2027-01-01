@@ -1,0 +1,16 @@
+# Fixture for deploy/compose/tests/kafka-topics.sh: one compacted topic, then one without `cleanup:`
+# (which must read as delete, not inherit the compacted topic above it).
+topics:
+  - name: events-compact
+    key: symbol
+    partitions: 1
+    cleanup: compact
+    retention: 1d
+    producer: test
+    consumers: [test]
+  - name: events
+    key: symbol
+    partitions: 2
+    retention: 1h
+    producer: test
+    consumers: [test]

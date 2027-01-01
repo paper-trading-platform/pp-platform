@@ -29,6 +29,7 @@ deploy/
 | E14a.5 | Dependencies in the cluster | E14a.4 |
 | E14a.6 ★ | Local overlay and smoke test | E14a.5, E0.8 |
 | E14b.1 to E14b.4 | GCP project, data services, overlay, budget and teardown (Extended) | E14a |
+| E17.1a | Compacted `instrument-status` topic: `cleanup.policy` at create, in place for existing topics, checked by verify ([spec](../docs/wp/E17.1a.md)) | E0.4, E17.1 |
 
 Details: [build roadmap](../docs/roadmap/build-roadmap.md) (E0, E14a, E14b).
 
@@ -41,7 +42,7 @@ Details: [build roadmap](../docs/roadmap/build-roadmap.md) (E0, E14a, E14b).
 - Scripts follow [Scripts in conventions](../docs/agent/conventions.md): `check.sh` is only a checklist; the real checks live in `compose/init/*.sh verify` and `compose/checks/*.sql`. Add a new check there, not as another inline pipeline in `check.sh`. When the checks outgrow shell (parsing, many conditions), move them to a Python or Go test in this folder with a Makefile target, and record why in the WP.
 
 ## Gate
-`make test`: `docker compose config` validates. From E0.4 on, it also checks that `make up` reaches all-healthy and that the topics exist. A stub today.
+`make test`: runs `test-unit` first (the topic script's unit checks, no Docker, E17.1a), then `docker compose config` validates. From E0.4 on, it also checks that `make up` reaches all-healthy and that the topics exist (and their cleanup policy, E17.1a). `make test-unit` alone needs no Docker.
 
 ## Pitfalls
 - Health checks that only test "the port is open" pass while Kafka is still electing a controller.

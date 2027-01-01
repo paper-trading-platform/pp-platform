@@ -27,6 +27,28 @@ also capped by both retention time and bytes. This is a local-only capacity over
 of the E0.3 contract's replay retention; the check verifies the exact values resolved
 from `.env`.
 
+**Compacted topics (E17.1a).** A topic whose entry in `contracts/events/topics.yaml` says
+`cleanup: compact` (today `instrument-status`) gets `cleanup.policy=compact`. A topic without
+`cleanup:` is `delete`, Kafka's default; any other value fails the init job, naming the topic.
+The init job creates a new topic with its policy and, for a topic that already exists, sets the
+policy in place with `kafka-configs.sh --alter` (the topic is not deleted and its data stays). So a
+stack whose `instrument-status` was made before this change (created, but not compacted) is fixed by
+the next `make -C deploy up`. Retention is unchanged
+(it is harmless under compaction). `verify` checks the policy of every topic: a compacted topic must
+say exactly `compact` (`compact,delete` fails), and a `delete` topic must show `delete` or nothing. To check one by hand:
+
+```bash
+docker compose -p compose --env-file compose/.env -f compose/docker-compose.yml -f compose/docker-compose.local.yml \
+  exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic instrument-status
+# Configs: cleanup.policy=compact,retention.ms=...
+```
+
+Kafka prints only the configs that were set. After `make -C deploy up` every topic shows its policy
+(`create` sets `delete` explicitly too); a topic that was never altered shows no `cleanup.policy`.
+The unit checks of the topic script need no Docker and no broker: `make -C deploy test-unit`
+(`compose/tests/kafka-topics.sh`, with fixtures in `compose/tests/fixtures/`). `make -C deploy test`
+runs them first.
+
 ## The application profile (E0.15)
 
 `docker-compose.app.yml` adds the Layer 1 services on top of the dependency stack: `tick-writer-migrate` and

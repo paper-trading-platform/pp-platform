@@ -6,12 +6,16 @@ APP_SERVICES := tick-writer market-data-api ingestion auth gateway stream-gatewa
 HEALTHY_SERVICES := kafka pg-auth pg-ledger timescale valkey seaweedfs
 INIT_SERVICES := kafka-init seaweedfs-init
 
-.PHONY: test lint up down ps logs nuke require-env demo-data up-app test-app app-secrets
+.PHONY: test test-unit lint up down ps logs nuke require-env demo-data up-app test-app app-secrets
 
 require-env:
 	@test -f compose/.env || { echo "missing compose/.env; copy compose/.env.example to compose/.env and set local passwords"; exit 1; }
 
-test: require-env
+# Unit checks need no Docker and no broker (E17.1a); they run first.
+test-unit:
+	@sh compose/tests/kafka-topics.sh
+
+test: test-unit require-env
 	@$(COMPOSE) config -q
 	@$(COMPOSE_APP) config -q
 	@sh compose/check.sh
