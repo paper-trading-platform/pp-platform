@@ -133,6 +133,7 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.15 | Dev stack | Layer 1 app profile | `make -C deploy up-app` brings up ingestion, tick-writer, market-data-api and the dashboard on the E0.4 stack with a demo dataset; a check reads real bars and prices. Added in Layer 1 planning. | E0.4, E2.6, E3.2, E4.1, E11.1 and the rest of Layer 1 | M · infra |
 | E0.16 | Contracts | Pin pp-market-data and pp-web to v0.4.0 | Both `contracts.version` files name `contracts/v0.4.0`; `check-pins` and CI green. Added in Layer 1 planning. | E0.14 | S · infra |
 | E0.17 | Contracts | Tick validator accepts every positive 8-decimal value | `validate.mjs` accepts 0.50000000 and 0.10000000, still rejects zero, 9 decimals and negatives; released as `contracts/v0.4.1`. Added after the E2a.1 review. | E0.2 | S · spec |
+| E0.24 | Dev stack | Ledger in compose | In `deploy/compose/`: `ledger-migrate` and `ledger` services from the E14a.2 image, with pg-ledger, Valkey, Kafka and market-data-api wired; the gateway's `ledger` cluster answers; Kafka for market-data-api (E17.4's relay); `check.sh` places one market order through the gateway. Unblocks E13.2 and E13.5. | E14a.2, E17.4 | M · infra |
 
 ### E2a Dataset prep tool
 
@@ -298,7 +299,7 @@ Folder `deploy/k8s/` plus a Dockerfile per service, Layer 5.
 | ID | Sub-epic | Work package | Done when | Needs | Size · type |
 |---|---|---|---|---|---|
 | E14a.1 | Images | Go service images | Multi-stage, non-root images with a health check for the four Go services. | E2.6, E3.2, E5.1, E7.2 | S · infra |
-| E14a.2 | Images | .NET service images | The same for auth, gateway, market data and ledger. | E1.1, E12.1, E4.1, E6.1 | S · infra |
+| E14a.2 | Images | .NET service images | The same for auth, gateway, market data and ledger. Auth, gateway and market data got theirs in E1.7, E0.19 and E0.15; the WP builds the ledger's, pulled forward for the E13 load test ([spec](../wp/E14a.2.md)). | E1.1, E12.1, E4.1, E6.1 | S · infra |
 | E14a.3 | Images | Python and web images | Dataset prep tool, and the Angular build served by nginx. | E11.1, E2a.1 | S · infra |
 | E14a.4 | Cluster | kind cluster and base manifests | A script creates the cluster. A Kustomize base has a Deployment, Service, probes, config and secrets per service. | E14a.1, E14a.2, E14a.3 | M · infra |
 | E14a.5 | Cluster | Dependencies in the cluster | Kafka, Postgres, TimescaleDB, Redis and MinIO run with persistent volumes. Topics and migrations run as jobs. | E14a.4 | M · infra |
