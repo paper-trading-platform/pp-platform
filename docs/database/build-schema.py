@@ -25,7 +25,10 @@ def ef_sql(path):
     s = re.sub(r'CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory".*?\);\n', "", s, flags=re.S)
     s = re.sub(r'INSERT INTO "__EFMigrationsHistory".*?;\n', "", s, flags=re.S)
     s = s.replace("START TRANSACTION;\n", "").replace("COMMIT;\n", "")
-    return s.strip() + "\n"
+    # a statement written by hand in a migration (migrationBuilder.Sql) may have no terminator: EF runs it alone, but in one script it must end in `;`
+    blocks = [b.rstrip() for b in s.strip().split("\n\n")]
+    blocks = [b if not b or b.endswith(";") or b.lstrip().startswith("--") else b + ";" for b in blocks]
+    return "\n\n".join(blocks) + "\n"
 
 
 def file_sql(path):

@@ -334,6 +334,20 @@ CREATE UNIQUE INDEX ux_watchlist_symbols_symbol ON watchlist_symbols (watchlist_
 
 CREATE INDEX ix_watchlists_user_created ON watchlists (user_id, created_at);
 
+
+
+ALTER TABLE instruments ADD status_changed_at timestamp with time zone;
+
+ALTER TABLE instruments ADD status_published_version bigint NOT NULL DEFAULT 0;
+
+ALTER TABLE instruments ADD status_version bigint NOT NULL DEFAULT 0;
+
+ALTER TABLE instruments ADD CONSTRAINT ck_instruments_status_published CHECK (status_published_version <= status_version);
+
+ALTER TABLE instruments ADD CONSTRAINT ck_instruments_status_version CHECK (status_version >= 0);
+
+CREATE INDEX ix_instruments_status_unpublished ON instruments (symbol) WHERE status_published_version < status_version;
+
 -- ============================================================================
 -- TICKS (market-data/tick-writer): TimescaleDB hypertable, bars as continuous aggregates
 -- ============================================================================

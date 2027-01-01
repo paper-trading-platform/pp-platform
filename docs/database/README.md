@@ -47,7 +47,7 @@ Money columns are `bigint` in fixed scales ([ADR-010](../agent/decisions/ADR-010
 ### marketdata
 | Table | Purpose | Key columns |
 |---|---|---|
-| `instruments` | the tradable symbols, upserted from `instruments.json` | `symbol` (PK, CHECK `^[A-Z0-9]{2,20}$`), `name`, `exchange`, `currency` (`USD`), `tick_size` (`bigint`, scale 8, greater than 0), `status` (`active`, `disabled`), `synthetic` |
+| `instruments` | the tradable symbols, upserted from `instruments.json` | `symbol` (PK, CHECK `^[A-Z0-9]{2,20}$`), `name`, `exchange`, `currency` (`USD`), `tick_size` (`bigint`, scale 8, greater than 0), `status` (`active`, `disabled`), `synthetic`; since E17.4 `status_version` and `status_published_version` (`bigint`, default 0, CHECK `status_published_version <= status_version` and `status_version >= 0`) and `status_changed_at`: the row is the outbox of the `instrument-status` topic (an admin change raises the version; the relay marks it published after Kafka confirms), and the seed no longer sets the status of a row with `status_version > 0` |
 | `watchlists` | a user's named lists (E4.5) | `id`, `user_id` (no FK: users live in the auth database), `name` (CHECK: not blank, at most 64 characters), index `(user_id, created_at)` |
 | `watchlist_symbols` | the symbols of a list, in order | PK `(watchlist_id, position)` (position 0 to 49 by a CHECK), `symbol` (FK to `instruments`, RESTRICT), unique `(watchlist_id, symbol)`; deleting a list cascades |
 
@@ -90,6 +90,7 @@ Every index below has a reason tied to a query a later WP will run. Primary keys
 | `ux_refresh_tokens_hash`, `ix_refresh_tokens_family`, `ix_refresh_tokens_user` | the rotation `UPDATE ... WHERE token_hash = ...`, revoking a whole family, a user's tokens (E1.5) |
 | `ix_instruments_symbol_trgm` and `ix_instruments_name_trgm` (GIN, `gin_trgm_ops`, the second on `lower(name)`) | prefix and typo search on instruments (E4.1): `LIKE 'abc%'` and the similarity operator `%` both use them |
 | `ix_instruments_symbol_prefix` `(symbol text_pattern_ops)` | one- and two-letter symbol prefixes, which a trigram index cannot serve (it needs 3 characters) |
+| `ix_instruments_status_unpublished` `(symbol) WHERE status_published_version < status_version` (partial) | the status relay's poll (E17.4): only the rows whose latest change is not on the topic yet, so the poll stays cheap however many instruments exist |
 | `ticks_symbol_ts_seq_key` `(symbol, ts, seq)` | idempotent insert, and "ticks of one symbol in a time range" |
 | `ticks_ts_idx` (made by TimescaleDB) | time-range scans, chunk exclusion |
 
