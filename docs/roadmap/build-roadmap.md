@@ -133,7 +133,7 @@ Folders: repo root, `contracts/`, `deploy/compose/`. Layer 0. Nothing depends on
 | E0.15 | Dev stack | Layer 1 app profile | `make -C deploy up-app` brings up ingestion, tick-writer, market-data-api and the dashboard on the E0.4 stack with a demo dataset; a check reads real bars and prices. Added in Layer 1 planning. | E0.4, E2.6, E3.2, E4.1, E11.1 and the rest of Layer 1 | M · infra |
 | E0.16 | Contracts | Pin pp-market-data and pp-web to v0.4.0 | Both `contracts.version` files name `contracts/v0.4.0`; `check-pins` and CI green. Added in Layer 1 planning. | E0.14 | S · infra |
 | E0.17 | Contracts | Tick validator accepts every positive 8-decimal value | `validate.mjs` accepts 0.50000000 and 0.10000000, still rejects zero, 9 decimals and negatives; released as `contracts/v0.4.1`. Added after the E2a.1 review. | E0.2 | S · spec |
-| E0.24 | Dev stack | Ledger in compose | In `deploy/compose/`: `ledger-migrate` and `ledger` services from the E14a.2 image, with pg-ledger, Valkey, Kafka and market-data-api wired; the gateway's `ledger` cluster answers; Kafka for market-data-api (E17.4's relay); `check.sh` places one market order through the gateway. Unblocks E13.2 and E13.5. | E14a.2, E17.4 | M · infra |
+| E0.24 | Dev stack | Ledger in compose | In `deploy/compose/`: `ledger-migrate` and `ledger` services from the E14a.2 image, with pg-ledger, Valkey, Kafka and market-data-api wired; the gateway's `ledger` cluster answers; Kafka for market-data-api (E17.4's relay); `checks/app.sh` (`make test-app`) places one market order through the gateway ([spec](../wp/E0.24.md)). Unblocks E13.2 and E13.5. | E14a.2, E17.4, E12.6 | M · infra |
 
 ### E2a Dataset prep tool
 
@@ -215,6 +215,7 @@ Folder `services/gateway/`, .NET with YARP, Layer 2. Not listed as an epic befor
 | E12.1 | Routing | Routes | Routes to auth, market data, ledger and the ingestion admin API. An unknown path returns 404. One health endpoint reports all backends. | E0.5 | S · infra |
 | E12.2 | Security | Token check and role policy | Verifies the JWT with the keys from E1.4. Admin routes need the `admin` role. Invalid or expired tokens get 401. | E1.4, E12.1 | M · security |
 | E12.3 | Cross-cutting | CORS and request id | CORS is limited to the dashboard origin. A request id is created and passed to every backend. | E12.1 | S · infra |
+| E12.6 | Routing | Ingestion's health | `GET /health` asks ingestion's open `/healthz` (ops port 9101) instead of `/status`, which needs an admin token since E2.7, so it can be 200 again ([spec](../wp/E12.6.md)). Blocks E0.24. | E12.1, E2.7 | S · infra |
 
 ### E5 Stream gateway
 
