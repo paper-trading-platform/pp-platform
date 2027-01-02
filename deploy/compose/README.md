@@ -119,7 +119,7 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 |---|---|---|
 | ledger | not published | reached through the gateway (`/api/ledger/...`); its metrics (9104) are for Prometheus inside the network (E13.2) |
 
-- **What an order needs:** auth's keys, market-data-api (is the symbol active?) and the latest price in Valkey. None is needed at start. The price is read for every order; auth's keys (5 to 10 minutes) and an instrument's status (60 s) are cached, so while auth or market-data-api is down orders are refused once those run out.
+- **What an order needs:** auth's keys, market-data-api (is the symbol active?) and the latest price in Valkey. None is needed at start. The price is read for every order; auth's keys (5 to 10 minutes) and an instrument's status (60 s) are cached, so while auth or market-data-api is down orders are refused once those run out. The first order just after market-data-api starts can be a 500 too: its first answer may take longer than the 2 s the ledger waits. Nothing is stored, so send it again with the same key.
 - **Order events:** the ledger publishes them to `order-events`, and the stream gateway sends each user their own on `/stream`.
 - **Instrument status:** market-data-api now has Kafka too (`MARKETDATA_KAFKA_BOOTSTRAP_SERVERS`), so an admin's disable or enable is announced on `instrument-status` (E17.4).
 - **The gateway does not wait for the ledger:** if the ledger is down, sign-in and prices still work, and `/health` is 503 naming it.
