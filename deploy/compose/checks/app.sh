@@ -1,5 +1,5 @@
 #!/bin/sh
-# Acceptance check for the application profile (E0.15, E0.19, E0.21, E0.22, E0.23), run by `make -C deploy test-app` after `make -C deploy up-app`.
+# Acceptance check for the application profile (E0.15, E0.19, E0.21 to E0.24), run by `make -C deploy test-app` after `make -C deploy up-app`.
 # It reads real data, not only health: ticks in the table, bars in the view, a price in Valkey, and the API and the dashboard
 # answering with it. Each wait polls with a deadline (the replay has to have produced something); nothing sleeps for ordering.
 set -eu
@@ -46,11 +46,11 @@ total=$(sed -n 's/.*"rows": *\([0-9]*\).*/\1/p' "$manifest" | awk '{s += $1} END
 
 # 1. every app service is up (migrations completed, the rest healthy)
 states=$(compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
-for svc in tick-writer-migrate market-data-api-migrate auth-migrate; do
+for svc in tick-writer-migrate market-data-api-migrate auth-migrate ledger-migrate; do
   printf '%s\n' "$states" | grep -qx "$svc|exited||0" || fail "$svc did not complete (found: $(printf '%s\n' "$states" | grep "^$svc|" || echo none))"
   ok "$svc completed"
 done
-for svc in tick-writer market-data-api ingestion auth gateway stream-gateway dashboard; do
+for svc in tick-writer market-data-api ingestion auth ledger gateway stream-gateway dashboard; do
   printf '%s\n' "$states" | grep -qx "$svc|running|healthy|0" || fail "$svc is not running and healthy (found: $(printf '%s\n' "$states" | grep "^$svc|" || echo none))"
   ok "$svc is healthy"
 done
@@ -112,15 +112,14 @@ json='Content-Type: application/json'
 # the status of a saved header file (its first line)
 status_of() { sed -n '1s/[^ ]* \([0-9]*\).*/\1/p' "$1" | tr -d '\r'; }
 
-# 6. the gateway is alive, and says which backends are not (the ledger is not built yet)
+# 6. the gateway is alive, and so is every backend
 [ "$(code GET "$GW/healthz")" = 200 ] || fail "the gateway's /healthz is not 200"
 health=$(curl -s "$GW/health")
-[ "$(code GET "$GW/health")" = 503 ] || fail "the gateway's /health should be 503 while the ledger is missing: $health"
-for name in auth market-data ingestion; do
+[ "$(code GET "$GW/health")" = 200 ] || fail "the gateway's /health is not 200: $health"
+for name in auth market-data ledger ingestion; do
   printf '%s' "$health" | grep -q "\"$name\":\"up\"" || fail "/health does not say $name is up: $health"
 done
-printf '%s' "$health" | grep -q '"ledger":"down"' || fail "/health does not say the ledger is down: $health"
-ok "the gateway is alive; /health: auth, market-data and ingestion up, the ledger down (not built yet)"
+ok "the gateway is alive; /health is 200: auth, market-data, the ledger and ingestion up"
 
 # 7. a user registers, signs in and is checked by the gateway
 # a sign-in can meet the per-address limit if this check ran a moment ago: retry with a deadline
@@ -150,7 +149,7 @@ curl -fsS -H "Authorization: Bearer $token" "$GW/api/auth/me" | grep -q "\"email
 [ "$(code GET "$GW/api/auth/me" -H 'Authorization: Bearer not.a.token')" = 401 ] || fail "/api/auth/me with a bad token is not 401"
 ok "the gateway lets a valid token reach /me, and refuses none or a bad one with 401"
 
-# 8. permissions: a trader cannot control the replay, the seeded admin can, and the ledger is not there
+# 8. permissions: a trader cannot control the replay, the seeded admin can, and the ledger asks for a token
 [ "$(code GET "$GW/api/admin/replay/status" -H "Authorization: Bearer $token")" = 403 ] || fail "a trader token on /api/admin/replay/status is not 403"
 [ "$(code GET "$GW/api/admin/replay/status")" = 401 ] || fail "/api/admin/replay/status without a token is not 401"
 login "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
@@ -161,10 +160,9 @@ status_body=$(curl -s -H "Authorization: Bearer $admin_token" "$GW/api/admin/rep
 printf '%s' "$status_body" | grep -q '"state"' || fail "the admin's replay status is not the ingestion service's: $status_body"
 ok "replay control: trader 403, no token 401, seeded admin 200 with the real replay status"
 ledger_code=$(code GET "$GW/api/ledger/account" -H "Authorization: Bearer $token")
-# 502 (the name does not resolve at once) or 504 (the resolver on some hosts answers a missing name slowly): the gateway let the token through and the upstream failed
-case "$ledger_code" in 502|504) ;; *) fail "/api/ledger/account with a token should be 502 or 504 (no ledger yet), got $ledger_code";; esac
+[ "$ledger_code" = 200 ] || fail "/api/ledger/account with a token is not 200 (got $ledger_code)"
 [ "$(code GET "$GW/api/ledger/account")" = 401 ] || fail "/api/ledger/account without a token is not 401"
-ok "the ledger routes are checked first (401) and only then fail as $ledger_code, since the ledger is not built"
+ok "the ledger answers through the gateway: 200 with a token, 401 without"
 
 # 9. the stream ticket: stored in Valkey for the user, 30 seconds at most, and taken once
 ticket_body=$(curl -s -X POST -H "Authorization: Bearer $token" "$GW/api/auth/stream-ticket")
@@ -275,7 +273,8 @@ wait_for "no price event on the first stream" grep -q '^event: price' "$raw"
 kill "$first_curl" 2>/dev/null || true; wait "$first_curl" 2>/dev/null || true; holders=""   # closed now: it must not hold one of the user's 3 slots
 [ "$(status_of "$tmp/sh")" = 200 ] || fail "/stream with a good ticket and the right Origin is not 200 (the ticket should have survived the 403s)"
 grep -qi '^content-type: text/event-stream' "$tmp/sh" || fail "/stream does not answer text/event-stream"
-tr -d '\r' < "$tmp/sh" | grep -qixF "access-control-allow-origin: $DASH_ORIGIN" || fail "the allowed origin is not echoed in Access-Control-Allow-Origin"
+# lowercased first: Git for Windows' grep 3.0 crashes on -i together with -F
+tr -d '\r' < "$tmp/sh" | tr 'A-Z' 'a-z' | grep -qxF "access-control-allow-origin: $DASH_ORIGIN" || fail "the allowed origin is not echoed in Access-Control-Allow-Origin"
 [ "$(head -n 1 "$raw" | tr -d '\r')" = ': connected' ] || fail "the stream does not start with ': connected' (got: $(head -n 1 "$raw" | cut -c1-60))"
 data=$(grep -m1 -A1 '^event: price' "$raw" | sed -n 's/^data: //p' | tr -d '\r' | head -n 1)
 printf '%s' "$data" | grep -Eq '^\{"symbol":"(BTCUSDT|ETHUSDT|SOLUSDT)","price":"[0-9]+\.[0-9]{8}","tsUs":[0-9]+,"seq":[0-9]+\}$' || fail "no real price event within ${DEADLINE}s (got: $data)"
@@ -325,6 +324,121 @@ sg=$(compose ps -q stream-gateway)
 bound=$(docker inspect --format '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}} {{end}}{{end}}' "$sg" | tr -s ' ')
 [ "$bound" = "127.0.0.1 " ] || fail "the stream gateway publishes on: '$bound' (only 127.0.0.1 is allowed)"
 ok "the stream gateway publishes only 127.0.0.1"
+
+# ---- the ledger (E0.24): one real order through the gateway, and its event on the user's stream ----
+LEDGER_DB=$(get LEDGER_DB_NAME); LEDGER_DB=${LEDGER_DB:-ledger}
+psql_ledger() { compose exec -T pg-ledger psql -U postgres -d "$LEDGER_DB" -tA -c "$1" | tr -d '\r'; }
+psql_market() { compose exec -T timescale psql -U postgres -d marketdata -tA -c "$1" | tr -d '\r'; }
+# micro AMOUNT: a cash string with 6 decimals as an integer of micro-USD (money is never a float)
+micro() {
+  printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]{6}$' || fail "not a cash amount with 6 decimals: '$1'"
+  printf '%s' "$1" | tr -d . | sed 's/^0*\([0-9]\)/\1/'
+}
+# JSON without the spaces a service may put after a colon or comma (the values compared here have none)
+compact() { tr -d ' \r\n'; }
+disabled_sym=""   # an instrument this script disabled and has not enabled again yet
+set_status() { # SYMBOL disable|enable, as the admin: the HTTP status, the body in $tmp/inst
+  curl -s -o "$tmp/inst" -w '%{http_code}' -X POST -H "Authorization: Bearer $admin_token" "$GW/api/admin/instruments/$1/$2"
+}
+cleanup() {
+  if [ -n "$disabled_sym" ]; then
+    [ "$(set_status "$disabled_sym" enable)" = 200 ] || { sleep 2; [ "$(set_status "$disabled_sym" enable)" = 200 ]; } || echo "WARNING: $disabled_sym is still disabled: enable it through POST /api/admin/instruments/$disabled_sym/enable" >&2
+  fi
+  kill $holders 2>/dev/null || true
+  wait $holders 2>/dev/null || true   # Windows cannot remove a file a process still has open
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT; trap 'exit 143' TERM   # dash does not run the EXIT trap on a signal by itself
+
+lg_user="ledger-$(date +%s)@example.test"
+[ "$(code POST "$GW/api/auth/register" -H "$json" -d "{\"email\":\"$lg_user\",\"password\":\"$password\"}")" = 201 ] || fail "register of the ledger check user did not give 201"
+login "$lg_user" "$password"
+[ "$(status_of "$hdr")" = 200 ] || fail "the ledger check user cannot sign in"
+ltoken=$(json_field accessToken < "$body"); lg_id=$(json_field userId < "$body")
+[ -n "$ltoken" ] && [ -n "$lg_id" ] || fail "the ledger check user got no access token or user id"
+account_cash() { curl -s -H "Authorization: Bearer $ltoken" "$GW/api/ledger/account" | compact | json_field cash; }
+cash_before=$(account_cash)
+[ "$cash_before" = 100000.000000 ] || fail "a new account does not start with 100000.000000 (got '$cash_before')"
+ok "a new user's account starts with 100000.000000"
+
+# the stream is open before the order: order events are read from the end of the topic, so a later stream would never see this one
+lticket=$(curl -s -X POST -H "Authorization: Bearer $ltoken" "$GW/api/auth/stream-ticket" | json_field ticket)
+[ -n "$lticket" ] || fail "no stream ticket for the ledger check user"
+curl -sN --max-time 120 -H "Origin: $DASH_ORIGIN" "$STREAM/stream?ticket=$lticket&symbols=$first" -o "$tmp/orders" 2>/dev/null &
+holders="$holders $!"
+wait_for "the ledger check user's stream did not open" grep -q '^: connected' "$tmp/orders"
+
+qty=0.00100000
+order="{\"type\":\"market\",\"symbol\":\"$first\",\"side\":\"buy\",\"quantity\":\"$qty\"}"
+order_key="check-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+place() { # headers in $tmp/oh, body in $tmp/ob
+  curl -s -D "$tmp/oh" -X POST -H "$json" -H "Authorization: Bearer $ltoken" -H "Idempotency-Key: $order_key" -d "$order" "$GW/api/ledger/orders" | compact > "$tmp/ob"
+}
+# the order's own id: the fill inside the order has one too, so the fill is cut out first
+order_id_of() { sed 's/"fill":{[^}]*}//' "$1" | json_field id; }
+place
+[ "$(status_of "$tmp/oh")" = 201 ] || fail "a market buy of $qty $first is not 201: $(status_of "$tmp/oh") $(cat "$tmp/ob")"
+order_id=$(order_id_of "$tmp/ob"); notional=$(json_field notional < "$tmp/ob")
+[ -n "$order_id" ] && grep -q '"status":"filled"' "$tmp/ob" && [ -n "$notional" ] || fail "the market buy is not a filled order with a fill: $(cat "$tmp/ob")"
+ok "a market buy of $qty $first through the gateway is 201 and filled (notional $notional)"
+place
+[ "$(status_of "$tmp/oh")" = 200 ] || fail "the same key and body again is not 200 (got $(status_of "$tmp/oh"))"
+tr -d '\r' < "$tmp/oh" | grep -qix 'idempotent-replayed: true' || fail "the repeated order is not marked Idempotent-Replayed: true"
+[ "$(order_id_of "$tmp/ob")" = "$order_id" ] || fail "the repeated order has another id"
+ok "the same key again replays the same order (200, Idempotent-Replayed)"
+
+cash_after=$(account_cash)
+paid=$(( $(micro "$cash_before") - $(micro "$cash_after") ))
+[ "$paid" = "$(micro "$notional")" ] || fail "cash went from $cash_before to $cash_after, which is not the fill's notional $notional"
+positions=$(curl -s -H "Authorization: Bearer $ltoken" "$GW/api/ledger/positions" | compact)
+[ "$(printf '%s' "$positions" | grep -o '"symbol":"' | wc -l)" -eq 1 ] && printf '%s' "$positions" | grep -q "\"symbol\":\"$first\",\"quantity\":\"$qty\"" || fail "the positions are not exactly $qty $first: $positions"
+ok "after both requests cash fell by exactly one notional and the position is $qty $first"
+[ "$(code GET "$GW/api/ledger/orders/$order_id" -H "Authorization: Bearer $ltoken")" = 200 ] || fail "the owner cannot read the order"
+[ "$(code GET "$GW/api/ledger/orders/$order_id" -H "Authorization: Bearer $stoken")" = 404 ] || fail "another user's read of the order is not 404"
+ok "the owner reads the order, another user gets 404"
+
+wait_for "no order event for the order on the user's stream (the outbox relay, Kafka or the stream gateway)" sh -c "grep -A3 '^event: order' '$tmp/orders' | tr -d ' ' | grep -q '\"orderId\":\"$order_id\"'"
+wait_for "the order's outbox row is not marked published" sh -c "[ \"\$(docker compose --env-file '$env_file' -f '$here/docker-compose.yml' -f '$here/docker-compose.local.yml' -f '$here/docker-compose.app.yml' exec -T pg-ledger psql -U postgres -d '$LEDGER_DB' -tA -c \"SELECT count(*) FROM outbox WHERE key = '$lg_id' AND published_at IS NOT NULL\" | tr -d '\\r')\" -ge 1 ]"
+outbox=$(psql_ledger "SELECT count(*) || ' ' || count(published_at) FROM outbox WHERE key = '$lg_id'")
+[ "$outbox" = "1 1" ] || fail "the account should have one outbox row, published (found rows and published: $outbox)"
+ok "the order's event reached the user's stream; one outbox row, published"
+
+lg=$(compose ps -q ledger)
+[ -n "$lg" ] || fail "no ledger container"
+ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$lg") && [ -n "$ports" ] || fail "cannot read the ledger container's ports"
+case "$ports" in *'"HostPort"'*) fail "the ledger publishes a host port";; esac
+ok "the ledger publishes no host port"
+
+# market-data-api announces a status change (E17.4). It disables a symbol other than the one bought (the ledger caches instruments for 60 s)
+# and enables it again; `cleanup` does that too if a check fails in between.
+inst=""
+for sym in $symbols; do
+  [ "$sym" != "$first" ] || continue
+  if curl -s "$GW/api/market/instruments/$sym" | grep -q '"status":"active"'; then inst=$sym; break; fi
+done
+[ -n "$inst" ] || fail "no active demo symbol besides $first to disable"
+[ "$(code POST "$GW/api/admin/instruments/$inst/disable" -H "Authorization: Bearer $ltoken")" = 403 ] || fail "a trader can disable an instrument (not 403)"
+version_before=$(psql_market "SELECT status_version FROM instruments WHERE symbol = '$inst'")
+printf '%s' "$version_before" | grep -Eq '^[0-9]+$' || fail "cannot read the status version of $inst (got '$version_before')"
+# a fresh admin token: the first one is minutes old by now, and the enable below must not meet an expired one (15 minutes)
+login "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
+admin_token=$(json_field accessToken < "$body")
+[ "$(status_of "$hdr")" = 200 ] && [ -n "$admin_token" ] || fail "the admin cannot sign in again"
+status_published() { # VERSION: the relay has announced that version of $inst
+  wait_for "the relay did not publish version $1 of $inst's status" sh -c "[ \"\$(docker compose --env-file '$env_file' -f '$here/docker-compose.yml' -f '$here/docker-compose.local.yml' -f '$here/docker-compose.app.yml' exec -T timescale psql -U postgres -d marketdata -tA -c \"SELECT status_published_version FROM instruments WHERE symbol = '$inst'\" | tr -d '\\r')\" = $1 ]"
+}
+disabled_sym=$inst
+[ "$(set_status "$inst" disable)" = 200 ] && grep -q '"status":"disabled"' "$tmp/inst" || fail "the admin cannot disable $inst: $(cat "$tmp/inst")"
+version=$((version_before + 1))
+status_published "$version"
+# `sh -c` keeps Git Bash from rewriting the container's path
+events=$(compose exec -T kafka sh -c '/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic instrument-status --from-beginning --timeout-ms 8000 2>/dev/null' || true)
+printf '%s\n' "$events" | tr -d ' \r' | grep "\"symbol\":\"$inst\"" | grep '"status":"disabled"' | grep -Eq "\"statusVersion\":$version[,}]" || fail "instrument-status has no event for $inst, disabled, version $version"
+[ "$(set_status "$inst" enable)" = 200 ] && grep -q '"status":"active"' "$tmp/inst" || fail "the admin cannot enable $inst again: $(cat "$tmp/inst")"
+disabled_sym=""
+status_published $((version + 1))   # the compacted topic must not be left saying "disabled"
+ok "a trader cannot disable $inst (403); the admin can, instrument-status carries the event, and $inst is active again"
 
 # ---- the dashboard through the gateway, and the watchlists (E0.22; E11.10 and E4.5) ----
 DASH="http://localhost:$DASH_PORT"

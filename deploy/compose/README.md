@@ -86,7 +86,7 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 
 | Service | Address | Notes |
 |---|---|---|
-| gateway | `http://localhost:8089` (`GATEWAY_PORT`) | the contract's paths (`/api/auth/...`, `/api/market/...`, `/api/ledger/...`, `/api/admin/replay/...`); checks tokens and permissions; `/health` is 503 until the ledger exists |
+| gateway | `http://localhost:8089` (`GATEWAY_PORT`) | the contract's paths (`/api/auth/...`, `/api/market/...`, `/api/ledger/...`, `/api/admin/replay/...`); checks tokens and permissions; `/health` is 200 when auth, market-data-api, the ledger and ingestion are all up |
 | auth | not published | reached by the gateway and the dashboard over the `edge` network (alias `auth-edge`) |
 
 - **Secrets:** `make -C deploy app-secrets` (run by `up-app`) writes `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `AUTH_JWT_PRIVATE_KEY_PEM` to your `compose/.env` (gitignored) when they are missing, and never changes a value that is set. The admin sign-in is the first two. Nothing secret is printed.
@@ -110,6 +110,21 @@ make -C deploy down       # stops everything; the volumes stay, so ticks survive
 - It reads prices from the `ticks` topic from the end (no history), so a stream shows a price only once the replay emits one; if the replay has finished, start it again through the admin route (`POST /api/admin/replay/start`).
 - Limits (per process): 20 symbols a connection, 3 open connections a user.
 - `make -C deploy test-app` opens real streams: a wrong `Origin` is a 403 that does not use up the ticket, a good ticket gives `: connected` and real `price` events (checked with the error types `ticket-invalid`, `too-many-symbols` and `too-many-connections`), the same ticket the second time is a 401, 21 symbols is a 400 that keeps the ticket, the 4th connection is a 429 and a freed slot works again, a token in the URL does not authenticate, and only `127.0.0.1` is published.
+
+## The ledger (E0.24)
+
+`make -C deploy up-app` also starts `ledger-migrate` (one-shot: the database migrations) and `ledger`, from one image built in `trading/ledger/`:
+
+| Service | Address | Notes |
+|---|---|---|
+| ledger | not published | reached through the gateway (`/api/ledger/...`); its metrics (9104) are for Prometheus inside the network (E13.2) |
+
+- **What an order needs:** auth's keys, market-data-api (is the symbol active?) and the latest price in Valkey. None is needed at start. The price is read for every order; auth's keys (5 to 10 minutes) and an instrument's status (60 s) are cached, so while auth or market-data-api is down orders are refused once those run out.
+- **Order events:** the ledger publishes them to `order-events`, and the stream gateway sends each user their own on `/stream`.
+- **Instrument status:** market-data-api now has Kafka too (`MARKETDATA_KAFKA_BOOTSTRAP_SERVERS`), so an admin's disable or enable is announced on `instrument-status` (E17.4).
+- **The gateway does not wait for the ledger:** if the ledger is down, sign-in and prices still work, and `/health` is 503 naming it.
+- **`ledger-migrate` fails to sign in?** Postgres sets the `LEDGER_DB_*` user up only when its volume is first made. If you changed `LEDGER_DB_PASSWORD` later, put the old value back, or reset everything with `make -C deploy nuke` (it deletes all local data). Its line `Cannot load library libgssapi_krb5.so.2` is harmless.
+- `make -C deploy test-app` buys 0.001 of the first demo symbol as a new user and checks that a retry with the same key does not buy twice, that cash falls by exactly the fill's notional, that another user gets 404, and that the event reaches the stream. It also disables one other demo symbol as the admin for a few seconds and enables it again.
 
 ## Linux with SELinux (Fedora and similar)
 With SELinux enforcing, a container cannot read the files that compose bind-mounts (the init scripts, `contracts/events/topics.yaml`, `data/datasets`), and Postgres stops at `ls: /docker-entrypoint-initdb.d/...: Permission denied`. Label them once, from the umbrella root, before the first `up-app` (found on a Fedora machine during E0.21; the compose files are unchanged because `:z` would relabel a large dataset folder recursively):

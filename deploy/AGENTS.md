@@ -24,6 +24,7 @@ deploy/
 | WP | Title | Needs |
 |---|---|---|
 | E0.4 ★ | Compose stack ([spec](../docs/wp/E0.4.md)) | E0.1, E0.3 |
+| E0.24 | The ledger in the application profile, one market order in `test-app` ([spec](../docs/wp/E0.24.md)) | E14a.2, E17.4, E12.6 |
 | E13.2 | Prometheus and Grafana compose profile (Extended) | E2.6, E3.2, E5.3 |
 | E14a.4 | kind cluster and base manifests | E14a.1 to E14a.3 |
 | E14a.5 | Dependencies in the cluster | E14a.4 |

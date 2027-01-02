@@ -1,4 +1,4 @@
-# The application profile (E0.15, E0.19): the Layer 1 services, then auth and the gateway, on top of the dev stack (E0.4).
+# The application profile (E0.15, E0.19, E0.24): the Layer 1 services, auth, the gateway and the ledger, on top of the dev stack (E0.4).
 # Applied by `make -C deploy up-app`, together with docker-compose.yml and docker-compose.local.yml.
 #
 #   timescale ─ tick-writer-migrate ─┐
@@ -6,6 +6,7 @@
 #   timescale ─ market-data-api-migrate ─ market-data-api ─┼─ ingestion (autostarts the replay)
 #                                         dashboard ───────┘ (the app's /api/ goes to the gateway; /api/market-data/ is the deprecated direct path)
 #   pg-auth ─ auth-migrate ─ auth (+ valkey) ─ gateway   (E0.19; auth, gateway and dashboard share the `edge` network)
+#   pg-ledger ─ ledger-migrate ─ ledger (+ kafka + kafka-init + valkey)   (E0.24; reached through the gateway only, which does not wait for it)
 #   kafka + kafka-init + valkey ─ stream-gateway          (E0.21; the browser connects to it directly on STREAM_PORT, outside the gateway)
 #
 # Start order is by health and completion, never by sleeping. Build contexts are the domain repos cloned inside this folder's
@@ -77,6 +78,8 @@ services:
       # the read-only role: it can select from the three bar views and from nothing else (ADR-008)
       MARKETDATA_TICKS_CONNECTION: Host=timescale;Port=5432;Database=ticks;Username=marketdata_reader;Password=${MARKETDATA_READER_PASSWORD:?set MARKETDATA_READER_PASSWORD in compose/.env}
       VALKEY_ADDR: valkey:6379
+      # turns on the relay that announces disabled and enabled instruments on `instrument-status` (E17.4)
+      MARKETDATA_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
       - "127.0.0.1:${MARKET_DATA_API_PORT:-8080}:8080"
     depends_on:
@@ -87,6 +90,10 @@ services:
         condition: service_completed_successfully
       valkey:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
 
   ingestion:
     build:
@@ -173,7 +180,6 @@ services:
     environment:
       ReverseProxy__Clusters__auth__Destinations__d1__Address: http://auth-edge:8080
       ReverseProxy__Clusters__market-data__Destinations__d1__Address: http://market-data-api:8080
-      # the ledger does not exist yet (Layer 3): its routes answer 502 and /health says `down`
       ReverseProxy__Clusters__ledger__Destinations__d1__Address: http://ledger:8080
       ReverseProxy__Clusters__ingestion__Destinations__d1__Address: http://ingestion:8081
       Auth__JwksUrl: http://auth-edge:8080/.well-known/jwks.json
@@ -192,6 +198,41 @@ services:
         condition: service_healthy
       market-data-api:
         condition: service_healthy
+
+  ledger-migrate:
+    build:
+      context: ../../trading/ledger
+    image: pp/ledger:dev
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      LEDGER_DB_CONNECTION: Host=pg-ledger;Port=5432;Database=${LEDGER_DB_NAME:-ledger};Username=${LEDGER_DB_USER:-ledger};Password=${LEDGER_DB_PASSWORD:?set LEDGER_DB_PASSWORD in compose/.env}
+    depends_on:
+      pg-ledger:
+        condition: service_healthy
+
+  # The money service (E6, E8, E0.24). Auth's keys, market-data-api and the prices in Valkey are needed for orders, not at start
+  # (keys and instruments are cached for minutes), so a dependency that is down fails orders closed and does not stop the ledger.
+  ledger:
+    image: pp/ledger:dev
+    restart: unless-stopped
+    environment:
+      LEDGER_DB_CONNECTION: Host=pg-ledger;Port=5432;Database=${LEDGER_DB_NAME:-ledger};Username=${LEDGER_DB_USER:-ledger};Password=${LEDGER_DB_PASSWORD:?set LEDGER_DB_PASSWORD in compose/.env}
+      AUTH_JWKS_URL: http://auth:8080/.well-known/jwks.json
+      MARKET_DATA_API_URL: http://market-data-api:8080
+      LEDGER_REDIS_CONNECTION: valkey:6379
+      # turns on the outbox relay to `order-events` (E6.6)
+      LEDGER_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    # no `ports`: the API (8080) is reached through the gateway, the metrics (9104) from inside the network (E13.2)
+    depends_on:
+      ledger-migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
 
   # The SSE gateway (E5.1 to E5.3, E0.21). The browser opens /stream on this port directly (the contract keeps it outside /api and the
   # gateway), cross-origin from the dashboard, so STREAM_ALLOWED_ORIGIN is the dashboard's origin exactly: open the dashboard as
